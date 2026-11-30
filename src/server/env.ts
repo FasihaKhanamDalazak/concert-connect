@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+const schema = z.object({
+  DATABASE_URL: z.string().url(),
+  // Direct (non-pooled) connection, used by Prisma migrations. Falls back to DATABASE_URL.
+  DIRECT_URL: z.string().url().optional(),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
+  HOLD_DURATION_MINUTES: z.coerce.number().int().positive().default(10),
+  MAX_TICKETS_PER_HOLD: z.coerce.number().int().positive().default(6),
+  // Shared secret for the internal expiration sweeper endpoint.
+  CRON_SECRET: z.string().min(16).optional(),
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | undefined;
+
+// Lazy so `next build` doesn't need runtime secrets; fails fast on first real use.
+export function getEnv(): Env {
+  if (cached) return cached;
+  const result = schema.safeParse(process.env);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new Error(`Invalid environment variables:\n${issues.join("\n")}`);
+  }
+  return (cached = result.data);
+}
