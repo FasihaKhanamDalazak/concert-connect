@@ -25,4 +25,34 @@ model User {
   role         Role     @default(USER)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  concerts Concert[]
+}
+
+enum ConcertStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+model Concert {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title            String
+  description      String?
+  artistName       String
+  venueName        String
+  city             String
+  startsAt         DateTime      @db.Timestamptz(3)
+  imageUrl         String?
+  capacity         Int
+  availableTickets Int
+  organizerId      String        @db.Uuid
+  status           ConcertStatus @default(PUBLISHED)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  organizer User @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+
+  @@index([organizerId])
+  @@index([status, startsAt])
 }

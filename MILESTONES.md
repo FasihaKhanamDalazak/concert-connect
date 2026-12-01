@@ -5,19 +5,20 @@ it personally.
 
 Legend: ✅ done · ⏳ pending
 
-| #   | Commit (suggested message)                           | Tests / checks                                 | Committed |
-| --- | ---------------------------------------------------- | ---------------------------------------------- | --------- |
-| 1   | chore: initialize Next.js app with strict TypeScript | build, lint, typecheck                         | ✅        |
-| 2   | chore: add Prettier and lint/format scripts          | lint, typecheck, format:check                  | ✅        |
-| 3   | chore: add Zod-validated environment configuration   | lint, typecheck, manual valid/invalid run      | ✅        |
-| 4   | feat: add typed application errors and route helpers | lint, typecheck, manual status-code run        | ✅        |
-| 5   | docs: add README and MILESTONES                      | format:check                                   | ✅        |
-| 6   | feat: configure PostgreSQL and Prisma                | generate, DB connection via app client         | ✅        |
-| 7   | feat: add Prisma schema, client and User model       | migration applied, 5 constraint checks in psql | ⏳        |
+| #   | Commit (suggested message)                               | Tests / checks                                 | Committed |
+| --- | -------------------------------------------------------- | ---------------------------------------------- | --------- |
+| 1   | chore: initialize Next.js app with strict TypeScript     | build, lint, typecheck                         | ✅        |
+| 2   | chore: add Prettier and lint/format scripts              | lint, typecheck, format:check                  | ✅        |
+| 3   | chore: add Zod-validated environment configuration       | lint, typecheck, manual valid/invalid run      | ✅        |
+| 4   | feat: add typed application errors and route helpers     | lint, typecheck, manual status-code run        | ✅        |
+| 5   | docs: add README and MILESTONES                          | format:check                                   | ✅        |
+| 6   | feat: configure PostgreSQL and Prisma                    | generate, DB connection via app client         | ✅        |
+| 7   | feat: add Prisma schema, client and User model           | migration applied, 5 constraint checks in psql | ✅        |
+| 8   | feat: add Concert model with inventory check constraints | migration applied, 8 constraint checks in psql | ⏳        |
 
 ## Planned (not started)
 
-- **B. Database:** 8 Concert + checks · 9 Hold + partial
+- **B. Database:** 9 Hold + partial
   index · 10 Booking · 11 IdempotencyRecord · 12 InventoryLedger · 13 schema docs
   (ARCHITECTURE.md)
 - **C. Auth:** 14 register + hashing · 15 Auth.js login/session · 16 guards + roles · 17
