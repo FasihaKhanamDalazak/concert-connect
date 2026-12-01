@@ -14,12 +14,12 @@ Legend: ✅ done · ⏳ pending
 | 5   | docs: add README and MILESTONES                          | format:check                                   | ✅        |
 | 6   | feat: configure PostgreSQL and Prisma                    | generate, DB connection via app client         | ✅        |
 | 7   | feat: add Prisma schema, client and User model           | migration applied, 5 constraint checks in psql | ✅        |
-| 8   | feat: add Concert model with inventory check constraints | migration applied, 8 constraint checks in psql | ⏳        |
+| 8   | feat: add Concert model with inventory check constraints | migration applied, 8 constraint checks in psql | ✅        |
+| 9   | feat: add Hold model with partial expiry index           | migration applied, no drift, 7 checks in psql  | ⏳        |
 
 ## Planned (not started)
 
-- **B. Database:** 9 Hold + partial
-  index · 10 Booking · 11 IdempotencyRecord · 12 InventoryLedger · 13 schema docs
+- **B. Database:** 10 Booking · 11 IdempotencyRecord · 12 InventoryLedger · 13 schema docs
   (ARCHITECTURE.md)
 - **C. Auth:** 14 register + hashing · 15 Auth.js login/session · 16 guards + roles · 17
   Postgres-backed rate limiting (register/login only)

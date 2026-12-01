@@ -27,6 +27,7 @@ model User {
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
   concerts Concert[]
+  holds    Hold[]
 }
 
 enum ConcertStatus {
@@ -51,8 +52,34 @@ model Concert {
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
 
-  organizer User @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  organizer User   @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  holds     Hold[]
 
   @@index([organizerId])
   @@index([status, startsAt])
+}
+
+enum HoldStatus {
+  ACTIVE
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+model Hold {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String     @db.Uuid
+  concertId String     @db.Uuid
+  quantity  Int
+  status    HoldStatus @default(ACTIVE)
+  expiresAt DateTime   @db.Timestamptz(3)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  // Made partial (WHERE status = 'ACTIVE') by hand in the migration; Prisma cannot express that.
+  @@index([concertId, expiresAt], map: "Hold_active_expiry_idx")
 }
