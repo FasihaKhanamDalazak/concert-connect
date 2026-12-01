@@ -29,11 +29,13 @@ Auth.js · Zod · Vitest · Playwright · Vercel.
 
 ```bash
 npm install
+npm run db:up          # start local PostgreSQL (Docker)
 cp .env.example .env   # then fill in the values
 npm run dev
 ```
 
-Database setup, migrations and tests are added with the Prisma milestone.
+The local database runs in Docker (`docker-compose.yml`): `slotsync` for development and
+`slotsync_test` for integration tests. Migrations and tests are added in later milestones.
 
 ## Environment variables
 

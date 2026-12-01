@@ -1,0 +1,22 @@
+# Local PostgreSQL for development and integration tests.
+services:
+  db:
+    image: postgres:16
+    container_name: slotsync-db
+    environment:
+      POSTGRES_USER: slotsync
+      POSTGRES_PASSWORD: slotsync
+      POSTGRES_DB: slotsync
+    ports:
+      - "5434:5432"
+    volumes:
+      - slotsync-pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slotsync -d slotsync"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  slotsync-pgdata:

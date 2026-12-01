@@ -4,3 +4,4 @@ package-lock.json
 next-env.d.ts
 prisma/migrations
 CLAUDE.md
+src/generated

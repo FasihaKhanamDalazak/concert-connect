@@ -43,3 +43,5 @@ next-env.d.ts
 # project instructions (committed at the end)
 CLAUDE.md
 !.env.example
+
+/src/generated/prisma
