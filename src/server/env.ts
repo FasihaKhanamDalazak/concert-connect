@@ -7,6 +7,8 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
   HOLD_DURATION_MINUTES: z.coerce.number().int().positive().default(10),
   MAX_TICKETS_PER_HOLD: z.coerce.number().int().positive().default(6),
+  // Max connections per app instance. Keep it small on serverless (Neon pools on its side).
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   // Shared secret for the internal expiration sweeper endpoint.
   CRON_SECRET: z.string().min(16).optional(),
 });

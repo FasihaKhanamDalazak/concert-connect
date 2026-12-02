@@ -74,6 +74,7 @@ the suite refuses to start unless the database name ends in `_test`. Override th
 | `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`               |
 | `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`              |
 | `CRON_SECRET`           | no       | Shared secret for the internal expiration sweeper |
+| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10` |
 
 Variables are validated at first use by `src/server/env.ts`.
 
@@ -103,6 +104,8 @@ Implemented so far (interactive Swagger docs arrive in a later milestone):
 | GET    | `/api/concerts/{id}`                                   | public           |
 | PATCH  | `/api/concerts/{id}`                                   | owning organizer |
 | GET    | `/api/concerts/{id}/availability`                      | public           |
+| POST   | `/api/concerts/{id}/holds`                             | logged in        |
+| GET    | `/api/holds/{id}`                                      | hold owner       |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
 

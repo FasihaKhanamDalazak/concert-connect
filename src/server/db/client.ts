@@ -9,6 +9,7 @@ export function getDb(): PrismaClient {
   globalForPrisma.prisma ??= new PrismaClient({
     adapter: new PrismaPg({
       connectionString: getEnv().DATABASE_URL,
+      max: getEnv().DATABASE_POOL_MAX,
       // pg waits forever for a connection by default; fail fast instead of hanging a request.
       // 10s leaves room for Neon cold starts.
       connectionTimeoutMillis: 10_000,

@@ -87,7 +87,7 @@ Two invariants follow, and both are checked by reconciliation:
 The check constraint `0 <= availableTickets <= capacity` is the last line of defence: even a
 buggy query cannot oversell, because PostgreSQL rejects the update.
 
-## Locking strategy (design)
+## Locking strategy
 
 Every operation that changes inventory runs in one transaction at PostgreSQL's default
 `READ COMMITTED` isolation and follows the same order:
@@ -105,8 +105,52 @@ and deadlocks between them cannot occur. Different concerts never block each oth
 `SERIALIZABLE` was considered and rejected: the row lock already serializes the writers that
 matter, and serializable would add retry handling for no extra safety.
 
-**Implemented so far:** organizer capacity changes (below). Holds, expiry, confirmation and
-cancellation follow in later milestones.
+**Implemented so far:** hold creation and organizer capacity changes (below). Expiry (step 2),
+confirmation and cancellation follow in later milestones.
+
+### What each part actually guarantees
+
+Mutation tests (temporarily breaking the code and re-running the race tests) showed which part
+does what:
+
+| Variant                                                 | Last-seat race (1 seat, 100 users) | 50 seats, 100 users × 1–3 |
+| ------------------------------------------------------- | ---------------------------------- | ------------------------- |
+| Real engine                                             | exactly 1 hold                     | ≤ 50 held, books balance  |
+| Naive: read without lock, check in JS, write `read − q` | **30 holds** (oversold)            | **199 held** for 50 seats |
+| Conditional `UPDATE` kept, `FOR UPDATE` removed         | exactly 1 hold                     | ≤ 50 held                 |
+
+- **The conditional `UPDATE ... WHERE "availableTickets" >= q` is what prevents overselling.**
+  In PostgreSQL an `UPDATE` takes the row lock itself and re-evaluates its `WHERE` against the
+  latest committed row, so two transactions can never both decrement past zero.
+- **`FOR UPDATE` makes the whole transaction consistent.** Checks made before the decrement
+  (concert cancelled or started, and from the expiry milestone, releasing overdue holds) stay true
+  until commit. It is required wherever a transaction reads and then writes a value it computed:
+  removing it from the capacity change lets a concurrent reservation be overwritten (see Concert
+  management).
+- **The check constraint `0 <= availableTickets <= capacity`** is the last backstop if both of the
+  above were broken.
+
+## Ticket holds (implemented)
+
+`POST /api/concerts/{id}/holds` (`src/server/services/holds.ts`) reserves `quantity` tickets
+(1 to `MAX_TICKETS_PER_HOLD`, default 6) for the session user, in one transaction:
+
+1. `SELECT status, "startsAt" <= now() ... FROM "Concert" ... FOR UPDATE` — lock; 404 for a missing
+   or draft concert, `409 CONCERT_CANCELLED`, `409 CONCERT_UNAVAILABLE` once it has started.
+2. Conditional decrement; 0 rows changed → `409 INSUFFICIENT_INVENTORY` with
+   `{ requested, available }`. Nothing is written.
+3. `INSERT INTO "Hold" ... "expiresAt" = now() + HOLD_DURATION_MINUTES` — the database clock.
+4. `INSERT INTO "InventoryLedger"` — `HOLD_CREATED`, `-quantity`.
+
+Any error rolls back all four steps. A test proves it by making the ledger insert (the last step)
+fail with a temporary trigger in the test database: the decrement and the hold insert are undone.
+
+`GET /api/holds/{id}` returns a hold only to its owner; anyone else gets 404, so hold ids cannot be
+probed.
+
+Transactions use `maxWait`/`timeout` of 15 s: requests for one concert queue on its row lock, and a
+legitimately queued request should wait its turn rather than fail with a transaction-start timeout.
+The connection pool size is `DATABASE_POOL_MAX` (default 10; keep it small on serverless).
 
 ## Concert management (implemented)
 
@@ -176,6 +220,22 @@ simultaneous transactions.
 `tests/integration/schema.test.ts` checks that PostgreSQL itself enforces the rules above
 (oversell update rejected, one booking per hold, idempotency key uniqueness, ledger sign rule and
 append-only trigger), independent of application code.
+
+**Concurrency tests** (`tests/integration/holds.test.ts`) run 100 transactions at once with a
+pool of 30 connections (`DATABASE_POOL_MAX=30` in tests), so up to 30 transactions are inside
+PostgreSQL simultaneously; the last-seat test also samples `pg_stat_activity` and asserts that
+several sessions were really blocked on the row lock. After every scenario,
+`tests/helpers/inventory.ts` checks both inventory invariants from the database. The race tests
+use 100 distinct real users and call the service directly (the route only adds authentication
+and parsing, which are tested separately); a live check also sent 50 parallel HTTP requests for
+the last seat through the running server: 1 × 201, 49 × 409.
+
+Known environment issue: on Docker Desktop for Windows, the first burst of new connections after
+a few idle minutes occasionally leaves a few connections that never finish opening
+("timeout exceeded when trying to connect"). It could not be reproduced on demand with plain `pg`
+or Prisma, and correctness held when it occurred (still exactly one hold). The app sets a 10 s
+connect timeout so such a request fails instead of hanging; the race tests open their pool
+connections first (`warmPool`) so they measure lock contention, not connection setup.
 
 The append-only trigger raises SQLSTATE `P0001`. An earlier version used `23001`
 (`restrict_violation`), which Prisma reports as "Foreign key constraint violated" and drops the
@@ -248,6 +308,9 @@ Credentials provider, configured in `src/auth.ts`; its endpoints live under `/ap
 Organizers modify only their own concerts (enforced in `updateConcert`, inside the locked
 transaction).
 
+Users see only their own holds (`getHold`); a hold is always created for the session user, and
+a `userId` sent in the body is ignored.
+
 ### Still to come (design)
 
-Users act only on their own holds and bookings.
+Users confirm and cancel only their own holds and bookings.

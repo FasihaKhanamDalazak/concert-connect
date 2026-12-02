@@ -43,3 +43,12 @@ export async function createConcert(
     },
   });
 }
+
+/**
+ * Opens `n` pool connections up front. Concurrency tests call this so they measure lock
+ * contention between transactions, not connection setup. Opening many connections at once
+ * through Docker Desktop on Windows occasionally stalls (see ARCHITECTURE.md, Testing).
+ */
+export async function warmPool(n: number): Promise<void> {
+  await Promise.all(Array.from({ length: n }, () => db().$queryRaw`SELECT 1 FROM pg_sleep(0.05)`));
+}
