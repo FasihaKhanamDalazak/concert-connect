@@ -1,0 +1,160 @@
+import { z } from "zod";
+import type { ConcertStatus, Prisma } from "@/generated/prisma/client";
+import { getDb } from "../db/client";
+import { AppError, forbidden, notFound } from "../errors";
+
+const MAX_CAPACITY = 100_000;
+
+const future = z.iso
+  .datetime({ offset: true })
+  .transform((s) => new Date(s))
+  .refine((d) => d.getTime() > Date.now(), "Must be in the future");
+
+const fields = {
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000).nullable(),
+  artistName: z.string().trim().min(1).max(200),
+  venueName: z.string().trim().min(1).max(200),
+  city: z.string().trim().min(1).max(100),
+  startsAt: future,
+  imageUrl: z
+    .url({ protocol: /^https$/ })
+    .max(2000)
+    .nullable(),
+  capacity: z.number().int().min(1).max(MAX_CAPACITY),
+};
+
+export const CreateConcertInput = z.object({
+  ...fields,
+  description: fields.description.optional(),
+  imageUrl: fields.imageUrl.optional(),
+  status: z.enum(["DRAFT", "PUBLISHED"]).default("PUBLISHED"),
+});
+
+export const UpdateConcertInput = z
+  .object({ ...fields, status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED"]) })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, "Provide at least one field to update");
+
+export const ListConcertsQuery = z.object({
+  city: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+// Public shape of a concert; organizers' contact details are never included.
+export const concertSelect = {
+  id: true,
+  title: true,
+  description: true,
+  artistName: true,
+  venueName: true,
+  city: true,
+  startsAt: true,
+  imageUrl: true,
+  capacity: true,
+  availableTickets: true,
+  status: true,
+  organizerId: true,
+  createdAt: true,
+  updatedAt: true,
+} as const satisfies Prisma.ConcertSelect;
+
+// Invalid UUIDs are "not found", not a database error.
+export const isUuid = (id: string) => z.uuid().safeParse(id).success;
+
+export function createConcert(organizerId: string, input: z.output<typeof CreateConcertInput>) {
+  return getDb().concert.create({
+    data: { ...input, organizerId, availableTickets: input.capacity },
+    select: concertSelect,
+  });
+}
+
+export async function listConcerts(query: z.output<typeof ListConcertsQuery>) {
+  const where: Prisma.ConcertWhereInput = {
+    status: "PUBLISHED",
+    startsAt: { gte: new Date() },
+    ...(query.city && { city: { equals: query.city, mode: "insensitive" } }),
+  };
+  const [concerts, total] = await Promise.all([
+    getDb().concert.findMany({
+      where,
+      select: concertSelect,
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    getDb().concert.count({ where }),
+  ]);
+  return { concerts, page: query.page, pageSize: query.pageSize, total };
+}
+
+/** Drafts are visible only to their organizer; everyone else gets 404. */
+export async function getConcert(id: string, viewerId: string | null) {
+  if (!isUuid(id)) throw notFound("Concert not found");
+  const concert = await getDb().concert.findUnique({ where: { id }, select: concertSelect });
+  if (!concert || (concert.status === "DRAFT" && concert.organizerId !== viewerId)) {
+    throw notFound("Concert not found");
+  }
+  return concert;
+}
+
+export async function getAvailability(id: string, viewerId: string | null) {
+  const c = await getConcert(id, viewerId);
+  return {
+    concertId: c.id,
+    status: c.status,
+    capacity: c.capacity,
+    availableTickets: c.availableTickets,
+    asOf: new Date(),
+  };
+}
+
+type LockedConcert = {
+  organizerId: string;
+  capacity: number;
+  availableTickets: number;
+  status: ConcertStatus;
+};
+
+/**
+ * Capacity changes move inventory, so they follow the inventory locking protocol: lock the
+ * concert row, then keep the reserved count (capacity - availableTickets) unchanged.
+ */
+export async function updateConcert(
+  id: string,
+  organizerId: string,
+  patch: z.output<typeof UpdateConcertInput>,
+) {
+  if (!isUuid(id)) throw notFound("Concert not found");
+
+  return getDb().$transaction(async (tx) => {
+    const [c] = await tx.$queryRaw<LockedConcert[]>`
+      SELECT "organizerId", capacity, "availableTickets", status
+      FROM "Concert" WHERE id = ${id}::uuid FOR UPDATE`;
+    if (!c) throw notFound("Concert not found");
+    if (c.organizerId !== organizerId) throw forbidden("You can only modify your own concerts");
+    if (c.status === "CANCELLED") {
+      throw new AppError(409, "CONCERT_CANCELLED", "A cancelled concert cannot be modified");
+    }
+
+    let availableTickets: number | undefined;
+    if (patch.capacity !== undefined) {
+      const reserved = c.capacity - c.availableTickets;
+      if (patch.capacity < reserved) {
+        throw new AppError(
+          409,
+          "CAPACITY_BELOW_RESERVED",
+          `Capacity cannot be lower than the ${reserved} tickets already held or booked`,
+        );
+      }
+      availableTickets = patch.capacity - reserved;
+    }
+
+    return tx.concert.update({
+      where: { id },
+      data: { ...patch, ...(availableTickets !== undefined && { availableTickets }) },
+      select: concertSelect,
+    });
+  });
+}

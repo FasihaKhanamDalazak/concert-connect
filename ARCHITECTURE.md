@@ -105,6 +105,40 @@ and deadlocks between them cannot occur. Different concerts never block each oth
 `SERIALIZABLE` was considered and rejected: the row lock already serializes the writers that
 matter, and serializable would add retry handling for no extra safety.
 
+**Implemented so far:** organizer capacity changes (below). Holds, expiry, confirmation and
+cancellation follow in later milestones.
+
+## Concert management (implemented)
+
+`src/server/services/concerts.ts`, routes under `src/app/api/concerts/`:
+
+| Endpoint                              | Access           | Notes                                                                   |
+| ------------------------------------- | ---------------- | ----------------------------------------------------------------------- |
+| `GET /api/concerts`                   | public           | upcoming `PUBLISHED` only, soonest first; `city`, `page`, `pageSize≤50` |
+| `GET /api/concerts/{id}`              | public           | `DRAFT` visible only to its organizer (404 for everyone else)           |
+| `POST /api/concerts`                  | organizer        | `availableTickets` is set to `capacity`; client-sent value ignored      |
+| `PATCH /api/concerts/{id}`            | owning organizer | 403 for others; 409 on a `CANCELLED` concert                            |
+| `GET /api/concerts/{id}/availability` | public           | informational; the hold transaction decides                             |
+
+`organizerId` always comes from the session; unknown fields in the body (such as `organizerId` or
+`availableTickets`) are stripped by validation. Malformed ids return 404, not a database error.
+
+**Capacity changes are inventory changes.** `PATCH` locks the concert row with
+`SELECT ... FOR UPDATE`, computes `reserved = capacity - availableTickets`, rejects a capacity
+below `reserved` (`409 CAPACITY_BELOW_RESERVED`), and writes
+`availableTickets = newCapacity - reserved` in the same transaction.
+
+Without the lock, a reservation that commits between the read and the write would be overwritten
+and its ticket put back on sale. The test "never loses a reservation that commits while a capacity
+change is in flight" forces exactly that interleaving: a helper transaction holds the row lock, a
+reservation queues behind it, then the capacity change starts. With `FOR UPDATE` it passes;
+with `FOR UPDATE` removed it fails every time (14 available instead of 13). A first version of the
+test fired requests in parallel and hoped they would interleave; it passed even without the lock,
+so it was replaced.
+
+Not yet handled: cancelling a concert does not release its holds or bookings (cancellation
+milestone).
+
 ## Expiration (design)
 
 Holds expire by the database clock (`now()`), never the browser's or Node's. Expiry is a
@@ -211,6 +245,9 @@ Credentials provider, configured in `src/auth.ts`; its endpoints live under `/ap
 
 `GET /api/me` returns the logged-in user and is the first protected route.
 
+Organizers modify only their own concerts (enforced in `updateConcert`, inside the locked
+transaction).
+
 ### Still to come (design)
 
-Users act only on their own holds and bookings; organizers modify only their own concerts.
+Users act only on their own holds and bookings.

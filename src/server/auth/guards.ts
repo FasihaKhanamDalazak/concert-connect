@@ -4,6 +4,12 @@ import { forbidden, unauthorized } from "../errors";
 
 export type CurrentUser = { id: string; role: "USER" | "ORGANIZER" };
 
+/** The logged-in user if there is one, for public routes that show more to the owner. */
+export async function optionalUser(): Promise<CurrentUser | null> {
+  const session = await auth();
+  return session?.user?.id ? { id: session.user.id, role: session.user.role } : null;
+}
+
 /** The logged-in user from the server session. Never trust a userId from the request. */
 export async function requireUser(): Promise<CurrentUser> {
   const session = await auth();

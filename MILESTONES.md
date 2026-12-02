@@ -20,13 +20,13 @@ Legend: ✅ done · ⏳ pending
 | 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql | ✅        |
 | 12  | test: add Vitest integration harness on real PostgreSQL             | 17 tests pass (npm test); _test guard verified                   | ✅        |
 | 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected          | ✅        |
-| 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check              | ⏳        |
+| 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check              | ✅        |
+| 15  | feat: concert management APIs                                       | 68 tests pass; lock mutation check fails as expected; live check | ⏳        |
 
 ## Planned (not started)
 
 | #     | Commit                                                  | Delivers                                                                                                      |
 | ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 15    | feat: concert management APIs                           | create, list, detail, owner-only update, availability, tests                                                  |
 | 16    | feat: transactional ticket holds with row-level locking | hold engine + 100-user last-seat race test                                                                    |
 | 17    | feat: hold expiration with lazy expiry and sweeper      | both paths + multi-worker and confirm-vs-expire race tests                                                    |
 | 18    | feat: idempotent booking confirmation                   | Idempotency-Key handling + concurrent retry tests                                                             |

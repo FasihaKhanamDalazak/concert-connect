@@ -33,6 +33,14 @@ export function route<A extends unknown[]>(handler: (...args: A) => Promise<Resp
   };
 }
 
+// Invalid query parameters -> 422, same shape as body validation.
+export function parseQuery<S extends z.ZodType>(req: Request, schema: S): z.output<S> {
+  const raw = Object.fromEntries(new URL(req.url).searchParams);
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw validationError(z.flattenError(parsed.error));
+  return parsed.data;
+}
+
 // Malformed JSON -> 400; well-formed but invalid -> 422.
 export async function parseBody<S extends z.ZodType>(
   req: Request,

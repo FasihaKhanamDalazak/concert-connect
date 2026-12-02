@@ -89,6 +89,23 @@ Variables are validated at first use by `src/server/env.ts`.
 | `npm test`             | Run all tests once         |
 | `npm run test:watch`   | Run tests in watch mode    |
 
+## API
+
+Implemented so far (interactive Swagger docs arrive in a later milestone):
+
+| Method | Path                                                   | Access           |
+| ------ | ------------------------------------------------------ | ---------------- |
+| POST   | `/api/auth/register`                                   | public           |
+| —      | `/api/auth/*` (Auth.js login, CSRF, session, sign-out) | public           |
+| GET    | `/api/me`                                              | logged in        |
+| GET    | `/api/concerts`                                        | public           |
+| POST   | `/api/concerts`                                        | organizer        |
+| GET    | `/api/concerts/{id}`                                   | public           |
+| PATCH  | `/api/concerts/{id}`                                   | owning organizer |
+| GET    | `/api/concerts/{id}/availability`                      | public           |
+
+Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
+
 ## Docs
 
 - [MILESTONES.md](MILESTONES.md) — milestone and commit checklist.
