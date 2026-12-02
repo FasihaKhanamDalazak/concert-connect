@@ -147,9 +147,44 @@ The append-only trigger raises SQLSTATE `P0001`. An earlier version used `23001`
 (`restrict_violation`), which Prisma reports as "Foreign key constraint violated" and drops the
 message; the test suite caught this and migration `ledger_append_only_error_code` fixed it.
 
-## Security (design)
+## Security
+
+### Registration (implemented)
+
+`POST /api/auth/register` (`src/app/api/auth/register/route.ts`, `src/server/services/users.ts`):
+
+- **Passwords** are hashed with bcrypt (`bcryptjs`, cost 12). Length is 8 characters to
+  **72 bytes**: bcrypt ignores bytes after 72, so longer passwords would silently share a hash.
+- **Emails** are lowercased by validation and must be lowercase in the database (check
+  constraint), so `Ann@x.com` and `ann@x.com` cannot both register.
+- **Duplicates** are decided by the unique index, not a "check then insert" query: when two
+  sign-ups for one email race, one gets `201` and the other `409 EMAIL_TAKEN` (tested).
+- **Responses** never include `passwordHash`.
+- **Role:** the caller may register as `USER` (default) or `ORGANIZER`. This is a product
+  decision so organizers can be created through the API; organizers can only manage their own
+  concerts.
+
+### Rate limiting (implemented)
+
+`src/server/services/rate-limit.ts` keeps fixed-window counters in the `RateLimit` table, keyed by
+`(key, windowStart)`. One statement does the work:
+
+```sql
+INSERT INTO "RateLimit" (key, "windowStart", count) VALUES ($key, <window start from now()>, 1)
+ON CONFLICT (key, "windowStart") DO UPDATE SET count = "RateLimit".count + 1
+RETURNING count
+```
+
+Because increment and read are one atomic statement, simultaneous requests cannot slip past the
+limit. A test fires 20 requests at once against a limit of 5 and expects exactly 5 to pass;
+replacing the upsert with a read-then-write lets all 20 through, which the test catches.
+Registration allows 5 attempts per IP per 15 minutes, checked before bcrypt runs.
+
+Limits: old windows are not yet deleted (the expiry sweeper will do it), and the client IP comes
+from `x-forwarded-for`, which is trustworthy on Vercel but spoofable without a trusted proxy.
+
+### Still to come (design)
 
 Identity always comes from the server-side session, never from a `userId` in the request.
 Users act only on their own holds and bookings; organizers modify only their own concerts.
-Passwords are hashed with bcrypt. Registration and login are rate-limited with a counter table in
-PostgreSQL.
+Login will use the same rate limiter.

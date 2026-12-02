@@ -6,7 +6,7 @@ export const db = () => getDb();
 // TRUNCATE (not DELETE) so the append-only ledger trigger does not block the reset.
 export async function resetDb(): Promise<void> {
   await db().$executeRawUnsafe(
-    `TRUNCATE "InventoryLedger", "IdempotencyRecord", "Booking", "Hold", "Concert", "User" CASCADE`,
+    `TRUNCATE "InventoryLedger", "IdempotencyRecord", "Booking", "Hold", "Concert", "User", "RateLimit" CASCADE`,
   );
 }
 

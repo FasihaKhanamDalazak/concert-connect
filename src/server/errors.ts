@@ -5,6 +5,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "EMAIL_TAKEN"
   | "INSUFFICIENT_INVENTORY"
   | "HOLD_EXPIRED"
   | "IDEMPOTENCY_KEY_REUSED"

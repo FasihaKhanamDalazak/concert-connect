@@ -17,25 +17,25 @@ Legend: ✅ done · ⏳ pending
 | 8   | feat: add Concert model with inventory check constraints            | migration applied, 8 constraint checks in psql                   | ✅        |
 | 9   | feat: add Hold model with partial expiry index                      | migration applied, no drift, 7 checks in psql                    | ✅        |
 | 10  | feat: add Booking model with one-booking-per-hold constraint        | migration applied, no drift, 6 checks in psql                    | ✅        |
-| 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql | ⏳        |
+| 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql | ✅        |
+| 12  | test: add Vitest integration harness on real PostgreSQL             | 17 tests pass (npm test); _test guard verified                   | ✅        |
+| 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected          | ⏳        |
 
 ## Planned (not started)
 
-| #     | Commit                                                          | Delivers                                                                                                      |
-| ----- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 12    | test: add Vitest integration harness on real PostgreSQL         | test DB migration, reset between tests, first schema tests                                                    |
-| 13    | feat: user registration with password hashing and rate limiting | register API, bcryptjs, Postgres-backed limiter, tests                                                        |
-| 14    | feat: Auth.js login, sessions and role guards                   | login/session, user and organizer guards, tests                                                               |
-| 15    | feat: concert management APIs                                   | create, list, detail, owner-only update, availability, tests                                                  |
-| 16    | feat: transactional ticket holds with row-level locking         | hold engine + 100-user last-seat race test                                                                    |
-| 17    | feat: hold expiration with lazy expiry and sweeper              | both paths + multi-worker and confirm-vs-expire race tests                                                    |
-| 18    | feat: idempotent booking confirmation                           | Idempotency-Key handling + concurrent retry tests                                                             |
-| 19    | feat: hold and booking cancellation                             | ownership checks, inventory release, tests                                                                    |
-| 20    | feat: inventory reconciliation and organizer views              | diagnostic queries, organizer holds/bookings, tests                                                           |
-| 21    | docs: OpenAPI 3.1 spec and Swagger UI                           | /api/docs and /api/openapi.json with working cookie auth                                                      |
-| 22    | chore: production readiness                                     | health endpoint, Neon config, error handling                                                                  |
-| 23–29 | frontend                                                        | foundation, auth, discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
-| 30    | deployment                                                      | Vercel + Neon, verified live                                                                                  |
+| #     | Commit                                                  | Delivers                                                                                                      |
+| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 14    | feat: Auth.js login, sessions and role guards           | login/session, user and organizer guards, tests                                                               |
+| 15    | feat: concert management APIs                           | create, list, detail, owner-only update, availability, tests                                                  |
+| 16    | feat: transactional ticket holds with row-level locking | hold engine + 100-user last-seat race test                                                                    |
+| 17    | feat: hold expiration with lazy expiry and sweeper      | both paths + multi-worker and confirm-vs-expire race tests                                                    |
+| 18    | feat: idempotent booking confirmation                   | Idempotency-Key handling + concurrent retry tests                                                             |
+| 19    | feat: hold and booking cancellation                     | ownership checks, inventory release, tests                                                                    |
+| 20    | feat: inventory reconciliation and organizer views      | diagnostic queries, organizer holds/bookings, tests                                                           |
+| 21    | docs: OpenAPI 3.1 spec and Swagger UI                   | /api/docs and /api/openapi.json with working cookie auth                                                      |
+| 22    | chore: production readiness                             | health endpoint, Neon config, error handling                                                                  |
+| 23–29 | frontend                                                | foundation, auth, discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
+| 30    | deployment                                              | Vercel + Neon, verified live                                                                                  |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.

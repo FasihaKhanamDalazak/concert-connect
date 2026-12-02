@@ -161,3 +161,14 @@ model InventoryLedger {
   @@index([holdId])
   @@index([bookingId])
 }
+
+// Fixed-window request counters for rate limiting (e.g. key "register:203.0.113.7").
+// Kept in PostgreSQL so every app instance shares the same counts.
+model RateLimit {
+  key         String
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
