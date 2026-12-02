@@ -105,8 +105,8 @@ and deadlocks between them cannot occur. Different concerts never block each oth
 `SERIALIZABLE` was considered and rejected: the row lock already serializes the writers that
 matter, and serializable would add retry handling for no extra safety.
 
-**Implemented so far:** hold creation and organizer capacity changes (below). Expiry (step 2),
-confirmation and cancellation follow in later milestones.
+**Implemented so far:** hold creation, hold expiry (lazy and sweeper) and organizer capacity
+changes. Confirmation and cancellation follow in later milestones.
 
 ### What each part actually guarantees
 
@@ -183,14 +183,43 @@ so it was replaced.
 Not yet handled: cancelling a concert does not release its holds or bookings (cancellation
 milestone).
 
-## Expiration (design)
+## Expiration (implemented)
 
-Holds expire by the database clock (`now()`), never the browser's or Node's. Expiry is a
-conditional `UPDATE "Hold" SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND "expiresAt" <= now()`
-run under the concert lock, so a hold is released exactly once even if several workers run at
-the same time. It runs lazily at the start of each inventory operation, and also from a scheduled
-sweeper endpoint. Confirm takes the same lock, so "confirm vs expire" always has exactly one
-winner.
+Holds expire by the database clock (`now()`), never the browser's or Node's.
+
+`expireOverdueHolds(tx, concertId)` (`src/server/services/expiry.ts`) is one SQL statement with
+data-modifying CTEs: `UPDATE "Hold" SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND
+"expiresAt" <= now()`, one `HOLD_EXPIRED` ledger row per expired hold, and one `UPDATE "Concert"`
+giving the tickets back. The caller must already hold the concert row lock. The `status = 'ACTIVE'`
+condition makes the release exactly-once: a hold already expired (or, later, confirmed or
+cancelled) is skipped.
+
+It runs from three places, all under the concert lock:
+
+- **Lazily**, at the start of every hold request, before the conditional decrement, so tickets in
+  overdue holds are available immediately without waiting for a sweep.
+- **On capacity changes**, so overdue holds do not count as reserved.
+- **The sweeper**, `GET|POST /api/internal/expire-holds` with `Authorization: Bearer
+<CRON_SECRET>` (GET is what Vercel Cron sends). It finds concerts with overdue holds (up to 200
+  per run, using the partial index `Hold_active_expiry_idx`) and expires each in its own
+  transaction. It also deletes rate-limit windows older than a day. With no `CRON_SECRET`
+  configured it refuses every call (fails closed); the secret is compared in constant time.
+
+Reads never write. `GET /api/holds/{id}` reports an overdue hold as `EXPIRED`, and availability
+adds overdue tickets back, both judged by `now()`, so users see the truth even before a writer
+or the sweeper has released the hold.
+
+**Why the sweeper must lock the concert too.** A mutation test removed only the sweeper's
+`FOR UPDATE`. Nothing was oversold (the conditional statement still releases each hold once),
+but 4 sweepers racing 20 hold requests produced PostgreSQL deadlocks (`40P01`): over 3 rounds,
+39 of 60 hold requests and 7 of 12 sweeps failed. The unlocked sweeper takes hold rows, then the
+concert; a hold request takes the concert, then hold rows (lazy expiry). Taking the concert lock
+first everywhere is what rules deadlocks out. A second mutation, naive expiry (read overdue holds,
+then release each by id without re-checking `ACTIVE`, no concert lock), failed both concurrency
+tests.
+
+The confirm-versus-expiry race is covered with confirmation (next milestone): confirm will take
+the same concert lock, so exactly one of them wins.
 
 ## Idempotency (design)
 
@@ -236,6 +265,12 @@ a few idle minutes occasionally leaves a few connections that never finish openi
 or Prisma, and correctness held when it occurred (still exactly one hold). The app sets a 10 s
 connect timeout so such a request fails instead of hanging; the race tests open their pool
 connections first (`warmPool`) so they measure lock contention, not connection setup.
+
+The development laptop also enters Windows Modern Standby when idle, which suspends Docker and
+Node mid-run: one full-suite run stalled for 46 minutes with no database activity, and the power
+log showed standby starting 9 s before the run. Intermittent failures are checked against the
+power log before being attributed to the code. `resetDb` sets `lock_timeout = 10s`; if another
+session still holds a lock it fails with a list of the other sessions instead of hanging.
 
 The append-only trigger raises SQLSTATE `P0001`. An earlier version used `23001`
 (`restrict_violation`), which Prisma reports as "Foreign key constraint violated" and drops the
@@ -310,6 +345,8 @@ transaction).
 
 Users see only their own holds (`getHold`); a hold is always created for the session user, and
 a `userId` sent in the body is ignored.
+
+The sweeper endpoint is protected by `CRON_SECRET` (see Expiration).
 
 ### Still to come (design)
 

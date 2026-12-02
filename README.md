@@ -66,15 +66,15 @@ the suite refuses to start unless the database name ends in `_test`. Override th
 
 ## Environment variables
 
-| Variable                | Required | Description                                       |
-| ----------------------- | -------- | ------------------------------------------------- |
-| `DATABASE_URL`          | yes      | PostgreSQL connection string (pooled on Neon)     |
-| `DIRECT_URL`            | no       | Direct (non-pooled) URL for migrations            |
-| `AUTH_SECRET`           | yes      | Session signing secret, at least 32 characters    |
-| `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`               |
-| `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`              |
-| `CRON_SECRET`           | no       | Shared secret for the internal expiration sweeper |
-| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10` |
+| Variable                | Required | Description                                                                             |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes      | PostgreSQL connection string (pooled on Neon)                                           |
+| `DIRECT_URL`            | no       | Direct (non-pooled) URL for migrations                                                  |
+| `AUTH_SECRET`           | yes      | Session signing secret, at least 32 characters                                          |
+| `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`                                                     |
+| `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`                                                    |
+| `CRON_SECRET`           | no       | Bearer secret for `/api/internal/expire-holds` (min 16 chars). Unset = sweeper disabled |
+| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10`                                       |
 
 Variables are validated at first use by `src/server/env.ts`.
 
@@ -94,18 +94,19 @@ Variables are validated at first use by `src/server/env.ts`.
 
 Implemented so far (interactive Swagger docs arrive in a later milestone):
 
-| Method | Path                                                   | Access           |
-| ------ | ------------------------------------------------------ | ---------------- |
-| POST   | `/api/auth/register`                                   | public           |
-| —      | `/api/auth/*` (Auth.js login, CSRF, session, sign-out) | public           |
-| GET    | `/api/me`                                              | logged in        |
-| GET    | `/api/concerts`                                        | public           |
-| POST   | `/api/concerts`                                        | organizer        |
-| GET    | `/api/concerts/{id}`                                   | public           |
-| PATCH  | `/api/concerts/{id}`                                   | owning organizer |
-| GET    | `/api/concerts/{id}/availability`                      | public           |
-| POST   | `/api/concerts/{id}/holds`                             | logged in        |
-| GET    | `/api/holds/{id}`                                      | hold owner       |
+| Method    | Path                                                   | Access                                |
+| --------- | ------------------------------------------------------ | ------------------------------------- |
+| POST      | `/api/auth/register`                                   | public                                |
+| —         | `/api/auth/*` (Auth.js login, CSRF, session, sign-out) | public                                |
+| GET       | `/api/me`                                              | logged in                             |
+| GET       | `/api/concerts`                                        | public                                |
+| POST      | `/api/concerts`                                        | organizer                             |
+| GET       | `/api/concerts/{id}`                                   | public                                |
+| PATCH     | `/api/concerts/{id}`                                   | owning organizer                      |
+| GET       | `/api/concerts/{id}/availability`                      | public                                |
+| POST      | `/api/concerts/{id}/holds`                             | logged in                             |
+| GET       | `/api/holds/{id}`                                      | hold owner                            |
+| GET, POST | `/api/internal/expire-holds`                           | `Authorization: Bearer <CRON_SECRET>` |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
 

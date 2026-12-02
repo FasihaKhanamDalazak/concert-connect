@@ -23,10 +23,11 @@ describe("consumeRateLimit", () => {
       Array.from({ length: 20 }, () => consumeRateLimit("burst", 5, 60)),
     );
     const allowed = results.filter((r) => r.status === "fulfilled").length;
-    expect(allowed).toBe(5);
 
-    // Every request was counted once: the atomic upsert lost no increments.
-    const [row] = await db().rateLimit.findMany({ where: { key: "burst" } });
-    expect(row.count).toBe(20);
+    // Every request was counted once: the atomic upsert lost no increments. The burst can
+    // straddle a window boundary (windows follow the database clock), so check per window.
+    const windows = await db().rateLimit.findMany({ where: { key: "burst" } });
+    expect(windows.reduce((sum, w) => sum + w.count, 0)).toBe(20);
+    expect(allowed).toBe(windows.reduce((sum, w) => sum + Math.min(w.count, 5), 0));
   });
 });

@@ -17,3 +17,7 @@ export function getDb(): PrismaClient {
   });
   return globalForPrisma.prisma;
 }
+
+// Many requests for one concert queue on its row lock; let them wait their turn instead of
+// failing with a transaction-start timeout.
+export const INVENTORY_TX_OPTIONS = { maxWait: 15_000, timeout: 15_000 } as const;

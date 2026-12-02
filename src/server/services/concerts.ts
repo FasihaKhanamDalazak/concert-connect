@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { ConcertStatus, Prisma } from "@/generated/prisma/client";
-import { getDb } from "../db/client";
+import { getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { AppError, forbidden, notFound } from "../errors";
+import { expireOverdueHolds } from "./expiry";
 
 const MAX_CAPACITY = 100_000;
 
@@ -101,11 +102,15 @@ export async function getConcert(id: string, viewerId: string | null) {
 
 export async function getAvailability(id: string, viewerId: string | null) {
   const c = await getConcert(id, viewerId);
+  // Overdue holds are free even if no request or sweep has released them yet (database clock).
+  const [{ overdue }] = await getDb().$queryRaw<{ overdue: number }[]>`
+    SELECT COALESCE(SUM(quantity), 0)::int AS overdue FROM "Hold"
+    WHERE "concertId" = ${c.id}::uuid AND status = 'ACTIVE' AND "expiresAt" <= now()`;
   return {
     concertId: c.id,
     status: c.status,
     capacity: c.capacity,
-    availableTickets: c.availableTickets,
+    availableTickets: c.availableTickets + overdue,
     asOf: new Date(),
   };
 }
@@ -119,7 +124,8 @@ type LockedConcert = {
 
 /**
  * Capacity changes move inventory, so they follow the inventory locking protocol: lock the
- * concert row, then keep the reserved count (capacity - availableTickets) unchanged.
+ * concert row, release overdue holds, then keep the reserved count (capacity - availableTickets)
+ * unchanged.
  */
 export async function updateConcert(
   id: string,
@@ -140,7 +146,9 @@ export async function updateConcert(
 
     let availableTickets: number | undefined;
     if (patch.capacity !== undefined) {
-      const reserved = c.capacity - c.availableTickets;
+      // Overdue holds must not count as reserved.
+      const released = await expireOverdueHolds(tx, id);
+      const reserved = c.capacity - c.availableTickets - released.tickets;
       if (patch.capacity < reserved) {
         throw new AppError(
           409,
@@ -156,5 +164,5 @@ export async function updateConcert(
       data: { ...patch, ...(availableTickets !== undefined && { availableTickets }) },
       select: concertSelect,
     });
-  });
+  }, INVENTORY_TX_OPTIONS);
 }

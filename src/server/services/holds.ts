@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { ConcertStatus, HoldStatus } from "@/generated/prisma/client";
-import { getDb } from "../db/client";
+import { getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { getEnv } from "../env";
 import { AppError, notFound } from "../errors";
 import { isUuid } from "./concerts";
+import { expireOverdueHolds } from "./expiry";
 
 export const CreateHoldInput = z.object({ quantity: z.number().int().min(1) });
 
@@ -17,15 +18,12 @@ export type HoldView = {
   createdAt: Date;
 };
 
-// Many requests for one concert queue on its row lock; let them wait their turn instead of
-// failing with a transaction-start timeout.
-export const INVENTORY_TX_OPTIONS = { maxWait: 15_000, timeout: 15_000 } as const;
-
 /**
  * Reserve `quantity` tickets for `userId`. The only path that takes tickets out of inventory.
  *
  * One transaction, READ COMMITTED, following the locking protocol in ARCHITECTURE.md:
- * lock the concert row, decrement conditionally, insert the hold and its ledger entry.
+ * lock the concert row, release overdue holds, decrement conditionally, insert the hold and its
+ * ledger entry.
  * The conditional UPDATE (not an earlier read) decides whether tickets are available.
  */
 export async function createHold(userId: string, concertId: string, quantity: number) {
@@ -52,7 +50,10 @@ export async function createHold(userId: string, concertId: string, quantity: nu
       throw new AppError(409, "CONCERT_UNAVAILABLE", "This concert has already started");
     }
 
-    // 2. Conditional decrement: succeeds only if enough tickets remain.
+    // 2. Lazy expiry: tickets from overdue holds go back before we check what is left.
+    const released = await expireOverdueHolds(tx, concertId);
+
+    // 3. Conditional decrement: succeeds only if enough tickets remain.
     const updated = await tx.$executeRaw`
       UPDATE "Concert"
       SET "availableTickets" = "availableTickets" - ${quantity}, "updatedAt" = now()
@@ -60,18 +61,18 @@ export async function createHold(userId: string, concertId: string, quantity: nu
     if (updated !== 1) {
       throw new AppError(409, "INSUFFICIENT_INVENTORY", "Not enough tickets available", {
         requested: quantity,
-        available: concert.availableTickets,
+        available: concert.availableTickets + released.tickets,
       });
     }
 
-    // 3. The hold, timed by the database clock.
+    // 4. The hold, timed by the database clock.
     const [hold] = await tx.$queryRaw<HoldView[]>`
       INSERT INTO "Hold" ("userId", "concertId", quantity, "expiresAt", "updatedAt")
       VALUES (${userId}::uuid, ${concertId}::uuid, ${quantity},
               now() + make_interval(mins => ${HOLD_DURATION_MINUTES}::int), now())
       RETURNING id, "userId", "concertId", quantity, status, "expiresAt", "createdAt"`;
 
-    // 4. Audit trail: quantity is the signed change to availableTickets.
+    // 5. Audit trail: quantity is the signed change to availableTickets.
     await tx.$executeRaw`
       INSERT INTO "InventoryLedger" ("concertId", "holdId", operation, quantity)
       VALUES (${concertId}::uuid, ${hold.id}::uuid, 'HOLD_CREATED', ${-quantity})`;
@@ -80,21 +81,17 @@ export async function createHold(userId: string, concertId: string, quantity: nu
   }, INVENTORY_TX_OPTIONS);
 }
 
-/** A user sees only their own holds; anyone else's hold is "not found". */
+/**
+ * A user sees only their own holds; anyone else's hold is "not found".
+ * An overdue hold is reported as EXPIRED (database clock) even before anything has released it.
+ */
 export async function getHold(holdId: string, userId: string) {
   if (!isUuid(holdId)) throw notFound("Hold not found");
-  const hold = await getDb().hold.findUnique({
-    where: { id: holdId },
-    select: {
-      id: true,
-      userId: true,
-      concertId: true,
-      quantity: true,
-      status: true,
-      expiresAt: true,
-      createdAt: true,
-    },
-  });
+  const [hold] = await getDb().$queryRaw<HoldView[]>`
+    SELECT id, "userId", "concertId", quantity, "expiresAt", "createdAt",
+      CASE WHEN status = 'ACTIVE' AND "expiresAt" <= now() THEN 'EXPIRED' ELSE status::text END
+        AS status
+    FROM "Hold" WHERE id = ${holdId}::uuid`;
   if (!hold || hold.userId !== userId) throw notFound("Hold not found");
   return hold;
 }
