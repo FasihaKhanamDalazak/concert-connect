@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AppError, badRequest, validationError } from "./errors";
@@ -25,6 +26,8 @@ export function route<A extends unknown[]>(handler: (...args: A) => Promise<Resp
     try {
       return await handler(...args);
     } catch (err) {
+      // Next.js signals redirects, notFound() and "this route is dynamic" by throwing; let those through.
+      unstable_rethrow(err);
       return errorResponse(err);
     }
   };

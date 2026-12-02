@@ -183,8 +183,34 @@ Registration allows 5 attempts per IP per 15 minutes, checked before bcrypt runs
 Limits: old windows are not yet deleted (the expiry sweeper will do it), and the client IP comes
 from `x-forwarded-for`, which is trustworthy on Vercel but spoofable without a trusted proxy.
 
+### Login and sessions (implemented)
+
+Auth.js (`next-auth` **5.0.0-beta.32**, pinned exactly: v5 is still published as a beta) with a
+Credentials provider, configured in `src/auth.ts`; its endpoints live under `/api/auth/*`.
+
+- **Sessions are JWTs** in an `HttpOnly`, `SameSite=Lax` cookie (`authjs.session-token`, 7 days),
+  signed with `AUTH_SECRET`. Credentials login cannot use Auth.js database sessions. On HTTPS
+  Auth.js also sets `Secure` and the `__Secure-` cookie prefix.
+- **CSRF:** Auth.js requires a CSRF token (double-submit cookie) on its POST endpoints; a login
+  without it is rejected (`MissingCSRF`, verified live). Our own JSON API routes rely on
+  `SameSite=Lax`, which stops browsers sending the cookie on cross-site POSTs.
+- **`verifyCredentials`** (`src/server/services/auth.ts`): rate-limited to 10 attempts per IP per
+  15 minutes; email lowercased; when the email is unknown it still runs a bcrypt compare against
+  a dummy hash, so response time does not reveal which emails exist. It returns `null` for every
+  failure, so the client cannot tell a wrong password from an unknown email. A rate-limited login
+  also looks like `CredentialsSignin`: Auth.js offers no way to return 429 from `authorize`.
+
+### Authorization guards (implemented)
+
+`src/server/auth/guards.ts`:
+
+- `requireUser()` — identity from the server session only; `401` without one. Route handlers
+  never read a `userId` from the request.
+- `requireOrganizer()` — re-reads the role from the database, because a JWT role can be stale for
+  the whole session lifetime; `403` for non-organizers, `401` if the account no longer exists.
+
+`GET /api/me` returns the logged-in user and is the first protected route.
+
 ### Still to come (design)
 
-Identity always comes from the server-side session, never from a `userId` in the request.
 Users act only on their own holds and bookings; organizers modify only their own concerts.
-Login will use the same rate limiter.

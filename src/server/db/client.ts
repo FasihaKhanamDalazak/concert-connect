@@ -7,7 +7,12 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 export function getDb(): PrismaClient {
   globalForPrisma.prisma ??= new PrismaClient({
-    adapter: new PrismaPg({ connectionString: getEnv().DATABASE_URL }),
+    adapter: new PrismaPg({
+      connectionString: getEnv().DATABASE_URL,
+      // pg waits forever for a connection by default; fail fast instead of hanging a request.
+      // 10s leaves room for Neon cold starts.
+      connectionTimeoutMillis: 10_000,
+    }),
   });
   return globalForPrisma.prisma;
 }

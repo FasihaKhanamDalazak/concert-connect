@@ -19,13 +19,13 @@ Legend: ✅ done · ⏳ pending
 | 10  | feat: add Booking model with one-booking-per-hold constraint        | migration applied, no drift, 6 checks in psql                    | ✅        |
 | 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql | ✅        |
 | 12  | test: add Vitest integration harness on real PostgreSQL             | 17 tests pass (npm test); _test guard verified                   | ✅        |
-| 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected          | ⏳        |
+| 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected          | ✅        |
+| 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check              | ⏳        |
 
 ## Planned (not started)
 
 | #     | Commit                                                  | Delivers                                                                                                      |
 | ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 14    | feat: Auth.js login, sessions and role guards           | login/session, user and organizer guards, tests                                                               |
 | 15    | feat: concert management APIs                           | create, list, detail, owner-only update, availability, tests                                                  |
 | 16    | feat: transactional ticket holds with row-level locking | hold engine + 100-user last-seat race test                                                                    |
 | 17    | feat: hold expiration with lazy expiry and sweeper      | both paths + multi-worker and confirm-vs-expire race tests                                                    |
