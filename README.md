@@ -35,7 +35,34 @@ npm run dev
 ```
 
 The local database runs in Docker (`docker-compose.yml`): `slotsync` for development and
-`slotsync_test` for integration tests. Migrations and tests are added in later milestones.
+`slotsync_test` for integration tests.
+
+## Database migrations
+
+```bash
+npx prisma migrate deploy   # apply all migrations to DATABASE_URL
+npx prisma migrate status   # check which migrations are applied
+```
+
+Migrations live in `prisma/migrations/`. Rules Prisma cannot express (check constraints, partial
+indexes, triggers) are hand-written at the end of each migration; see
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Testing
+
+```bash
+npm run db:up   # the test database lives in the same container
+npm test        # migrate slotsync_test, then run all tests
+```
+
+Tests run against a real PostgreSQL database, `slotsync_test`, never against mocks. Before the run,
+all migrations are applied to it; before each test, every table is truncated. As a safety guard,
+the suite refuses to start unless the database name ends in `_test`. Override the target with
+`TEST_DATABASE_URL`.
+
+- `tests/unit/` — pure logic (environment validation, error/response helpers).
+- `tests/integration/` — behaviour that depends on PostgreSQL (constraints, and later the
+  inventory engine and its concurrency tests).
 
 ## Environment variables
 
@@ -59,6 +86,8 @@ Variables are validated at first use by `src/server/env.ts`.
 | `npm run lint`         | ESLint                     |
 | `npm run typecheck`    | TypeScript check           |
 | `npm run format:check` | Verify Prettier formatting |
+| `npm test`             | Run all tests once         |
+| `npm run test:watch`   | Run tests in watch mode    |
 
 ## Docs
 

@@ -131,6 +131,22 @@ that simultaneous retries cannot create two bookings even if the application log
 A reconciliation service runs the two invariants above per concert and reports any concert where
 they do not hold. It reports; it never silently "fixes" data.
 
+## Testing
+
+Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies
+all migrations before the run; each test starts from truncated tables. Test files run one at a
+time because they share the database; concurrency tests issue their parallel requests inside a
+single test with `Promise.all`, over separate pooled connections, so the database sees real
+simultaneous transactions.
+
+`tests/integration/schema.test.ts` checks that PostgreSQL itself enforces the rules above
+(oversell update rejected, one booking per hold, idempotency key uniqueness, ledger sign rule and
+append-only trigger), independent of application code.
+
+The append-only trigger raises SQLSTATE `P0001`. An earlier version used `23001`
+(`restrict_violation`), which Prisma reports as "Foreign key constraint violated" and drops the
+message; the test suite caught this and migration `ledger_append_only_error_code` fixed it.
+
 ## Security (design)
 
 Identity always comes from the server-side session, never from a `userId` in the request.
