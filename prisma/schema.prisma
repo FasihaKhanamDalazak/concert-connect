@@ -28,6 +28,7 @@ model User {
 
   concerts Concert[]
   holds    Hold[]
+  bookings Booking[]
 }
 
 enum ConcertStatus {
@@ -52,8 +53,9 @@ model Concert {
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
 
-  organizer User   @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  organizer User      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
   holds     Hold[]
+  bookings  Booking[]
 
   @@index([organizerId])
   @@index([status, startsAt])
@@ -76,10 +78,35 @@ model Hold {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @db.Timestamptz(3)
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
-  concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  concert Concert  @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  booking Booking?
 
   @@index([userId])
   // Made partial (WHERE status = 'ACTIVE') by hand in the migration; Prisma cannot express that.
   @@index([concertId, expiresAt], map: "Hold_active_expiry_idx")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String        @db.Uuid
+  concertId String        @db.Uuid
+  // Unique: a hold can become at most one booking, enforced by the database.
+  holdId    String        @unique @db.Uuid
+  quantity  Int
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  hold    Hold    @relation(fields: [holdId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([concertId])
 }
