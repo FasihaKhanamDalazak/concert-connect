@@ -63,7 +63,7 @@ Variables are validated at first use by `src/server/env.ts`.
 ## Docs
 
 - [MILESTONES.md](MILESTONES.md) — milestone and commit checklist.
-- `ARCHITECTURE.md` — added with the database milestone.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system design, data model, inventory and locking.
 
 Sections on migrations, testing, API documentation and deployment are filled in as those
 milestones land.

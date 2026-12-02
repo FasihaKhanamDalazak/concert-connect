@@ -26,9 +26,10 @@ model User {
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
-  concerts Concert[]
-  holds    Hold[]
-  bookings Booking[]
+  concerts           Concert[]
+  holds              Hold[]
+  bookings           Booking[]
+  idempotencyRecords IdempotencyRecord[]
 }
 
 enum ConcertStatus {
@@ -53,9 +54,10 @@ model Concert {
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
 
-  organizer User      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  organizer User              @relation(fields: [organizerId], references: [id], onDelete: Restrict)
   holds     Hold[]
   bookings  Booking[]
+  ledger    InventoryLedger[]
 
   @@index([organizerId])
   @@index([status, startsAt])
@@ -78,9 +80,10 @@ model Hold {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @db.Timestamptz(3)
 
-  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  concert Concert  @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  concert Concert           @relation(fields: [concertId], references: [id], onDelete: Restrict)
   booking Booking?
+  ledger  InventoryLedger[]
 
   @@index([userId])
   // Made partial (WHERE status = 'ACTIVE') by hand in the migration; Prisma cannot express that.
@@ -107,6 +110,54 @@ model Booking {
   concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
   hold    Hold    @relation(fields: [holdId], references: [id], onDelete: Restrict)
 
+  idempotencyRecords IdempotencyRecord[]
+  ledger             InventoryLedger[]
+
   @@index([userId])
   @@index([concertId])
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String
+  // SHA-256 hex of the request; same key + different hash => 409.
+  requestHash    String
+  bookingId      String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  // The database, not the app, guarantees one record per user + key.
+  @@unique([userId, idempotencyKey])
+  @@index([bookingId])
+}
+
+enum LedgerOperation {
+  HOLD_CREATED
+  HOLD_EXPIRED
+  HOLD_CANCELLED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+}
+
+// Append-only audit trail. quantity = signed change to Concert.availableTickets,
+// so capacity + SUM(quantity) must always equal availableTickets.
+model InventoryLedger {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  concertId String          @db.Uuid
+  holdId    String?         @db.Uuid
+  bookingId String?         @db.Uuid
+  operation LedgerOperation
+  quantity  Int
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+
+  concert Concert  @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  hold    Hold?    @relation(fields: [holdId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([concertId])
+  @@index([holdId])
+  @@index([bookingId])
 }
