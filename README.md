@@ -106,6 +106,9 @@ Implemented so far (interactive Swagger docs arrive in a later milestone):
 | GET       | `/api/concerts/{id}/availability`                      | public                                |
 | POST      | `/api/concerts/{id}/holds`                             | logged in                             |
 | GET       | `/api/holds/{id}`                                      | hold owner                            |
+| POST      | `/api/holds/{id}/confirm` (header `Idempotency-Key`)   | hold owner                            |
+| GET       | `/api/bookings`                                        | logged in (own bookings)              |
+| GET       | `/api/bookings/{id}`                                   | booking owner                         |
 | GET, POST | `/api/internal/expire-holds`                           | `Authorization: Bearer <CRON_SECRET>` |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.

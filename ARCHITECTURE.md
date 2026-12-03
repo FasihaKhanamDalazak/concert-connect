@@ -105,8 +105,8 @@ and deadlocks between them cannot occur. Different concerts never block each oth
 `SERIALIZABLE` was considered and rejected: the row lock already serializes the writers that
 matter, and serializable would add retry handling for no extra safety.
 
-**Implemented so far:** hold creation, hold expiry (lazy and sweeper) and organizer capacity
-changes. Confirmation and cancellation follow in later milestones.
+**Implemented so far:** hold creation, hold expiry (lazy and sweeper), idempotent confirmation
+and organizer capacity changes. Cancellation follows in the next milestone.
 
 ### What each part actually guarantees
 
@@ -218,20 +218,53 @@ first everywhere is what rules deadlocks out. A second mutation, naive expiry (r
 then release each by id without re-checking `ACTIVE`, no concert lock), failed both concurrency
 tests.
 
-The confirm-versus-expiry race is covered with confirmation (next milestone): confirm will take
-the same concert lock, so exactly one of them wins.
+**Confirm versus expiry.** Confirm takes the same concert lock and runs lazy expiry before
+looking at the hold, so whichever transaction gets the lock first decides: the hold ends either
+`CONFIRMED` with a booking or `EXPIRED` with a `HOLD_EXPIRED` ledger row, never both. "Overdue" is
+judged by `now()`, which in PostgreSQL is the start time of the transaction, i.e. when the request
+reached the database, not when it got the lock. A confirm that loses commits the expiry (so the
+tickets are back immediately) and then answers `409 HOLD_EXPIRED`.
 
-## Idempotency (design)
+## Booking confirmation and idempotency (implemented)
 
-Confirming a hold requires an `Idempotency-Key` header. Inside the confirm transaction, under the
-concert lock, an existing record for `(user, key)` is looked up:
+`POST /api/holds/{id}/confirm` (`src/server/services/bookings.ts`) requires an `Idempotency-Key`
+header: 1-255 visible ASCII characters, a client-generated UUID is the expected shape. Missing →
+`400`, malformed → `422`. The key is scoped to the user; the request hash is SHA-256 of
+`POST /api/holds/{holdId}/confirm`, so a key is bound to one hold.
 
-- none: create the booking and the record together, atomically;
-- same request hash: return the original booking;
-- different request hash: `409 IDEMPOTENCY_KEY_REUSED`.
+One transaction, under the concert lock:
 
-The unique constraint on `(userId, idempotencyKey)` and the unique `Booking.holdId` guarantee
-that simultaneous retries cannot create two bookings even if the application logic had a bug.
+1. Read the hold's owner and concert (immutable, so safe before the lock); not the caller's → 404.
+2. `SELECT ... FROM "Concert" ... FOR UPDATE`.
+3. Look up `(userId, key)`: same hash → return the original booking (`200`, header
+   `Idempotent-Replayed: true`); different hash → `409 IDEMPOTENCY_KEY_REUSED`.
+4. Lazy expiry; then the hold must be `ACTIVE` (`409 HOLD_EXPIRED` / `409 HOLD_NOT_ACTIVE`) and the
+   concert neither cancelled nor started.
+5. Hold `ACTIVE → CONFIRMED` (conditional, row count checked), insert the booking, a
+   `BOOKING_CONFIRMED` ledger row (quantity 0: the tickets already left inventory with the hold),
+   and the idempotency record. `201` with the booking.
+
+Simultaneous retries with one key queue on the concert lock; the first creates the booking, the
+rest see its record in step 3 and get the same booking. The one case the lock cannot serialize is
+one key used at the same moment for holds of **different** concerts (different locks): there the
+unique index on `(userId, idempotencyKey)` lets exactly one insert through, and the losers, after
+their transaction rolls back, read the winner's record and get `409 IDEMPOTENCY_KEY_REUSED`. The
+unique `Booking.holdId` is the last backstop against two bookings for one hold.
+
+What each part does, from mutation tests (each removed alone):
+
+| Removed                         | Result                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Replay check after the lock     | retries get `409 HOLD_NOT_ACTIVE` instead of their booking (4 tests fail)               |
+| Unique-violation fallback       | same key on two concerts at once surfaces a raw `P2002` error (1 test fails)            |
+| Concert `FOR UPDATE` in confirm | still one booking, but 57 of 60 simultaneous retries got `409` instead of their booking |
+
+The last row matters: without the lock nothing is double-booked, but a client that retries after
+a network error is told it failed although it succeeded, which is exactly what idempotency keys
+exist to prevent.
+
+`GET /api/bookings` lists the caller's bookings (newest first, with concert summary);
+`GET /api/bookings/{id}` returns one, 404 for anyone but the owner.
 
 ## Reconciliation (design)
 
@@ -348,6 +381,8 @@ a `userId` sent in the body is ignored.
 
 The sweeper endpoint is protected by `CRON_SECRET` (see Expiration).
 
+Only the owner can confirm a hold (anyone else gets 404, as if it did not exist) or read a booking.
+
 ### Still to come (design)
 
-Users confirm and cancel only their own holds and bookings.
+Users cancel only their own holds and bookings.

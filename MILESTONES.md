@@ -23,13 +23,13 @@ Legend: ✅ done · ⏳ pending
 | 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check                                                                 | ✅        |
 | 15  | feat: concert management APIs                                       | 68 tests pass; lock mutation check fails as expected; live check                                                    | ✅        |
 | 16  | feat: transactional ticket holds with row-level locking             | 80 tests pass (twice); naive-engine mutation oversells 30x and is caught; live 50-request HTTP race: 1 × 201        | ✅        |
-| 17  | feat: hold expiration with lazy expiry and a sweeper                | 90 tests pass (full suite twice, clean); naive-expiry and unlocked-sweeper mutations caught; live sweeper over HTTP | ⏳        |
+| 17  | feat: hold expiration with lazy expiry and a sweeper                | 90 tests pass (full suite twice, clean); naive-expiry and unlocked-sweeper mutations caught; live sweeper over HTTP | ✅        |
+| 18  | feat: idempotent booking confirmation                               | 105 tests pass; confirm-vs-expiry race splits both ways and never both; 3 mutations caught                          | ⏳        |
 
 ## Planned (not started)
 
 | #     | Commit                                             | Delivers                                                                                                      |
 | ----- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 18    | feat: idempotent booking confirmation              | Idempotency-Key handling, concurrent retries, confirm-vs-expire race                                          |
 | 19    | feat: hold and booking cancellation                | ownership checks, inventory release, tests                                                                    |
 | 20    | feat: inventory reconciliation and organizer views | diagnostic queries, organizer holds/bookings, tests                                                           |
 | 21    | docs: OpenAPI 3.1 spec and Swagger UI              | /api/docs and /api/openapi.json with working cookie auth                                                      |
