@@ -35,8 +35,9 @@ const digest = (s: string) => createHash("sha256").update(s).digest();
 
 /** Internal (cron/ops) endpoints. Fails closed: with no CRON_SECRET configured, nobody gets in. */
 export function requireCronSecret(req: Request): void {
-  const secret = getEnv().CRON_SECRET;
+  // Read the request first: that marks the route dynamic before the env check can run at build time.
   const given = req.headers.get("authorization") ?? "";
+  const secret = getEnv().CRON_SECRET;
   // Hash both sides so the comparison is constant-time regardless of length.
   if (!secret || !timingSafeEqual(digest(given), digest(`Bearer ${secret}`))) {
     throw unauthorized("Invalid cron secret");

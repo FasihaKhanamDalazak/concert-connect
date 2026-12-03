@@ -58,10 +58,25 @@ export async function createConcert(
 }
 
 /**
- * Opens `n` pool connections up front. Concurrency tests call this so they measure lock
- * contention between transactions, not connection setup. Opening many connections at once
- * through Docker Desktop on Windows occasionally stalls (see ARCHITECTURE.md, Testing).
+ * Opens n pool connections at once so a race measures lock contention, not connection setup.
+ *
+ * Locally, Docker Desktop on Windows occasionally leaves a new TCP connection hanging before it
+ * reaches Postgres (reproduced with plain `pg`, no app code; see ARCHITECTURE.md > Testing). A
+ * round with such a hang takes the full connect timeout, long enough for the other connections
+ * to hit the pool's idle timeout, so a hung round is retried as a whole: warming only finishes
+ * after a clean round, when all n connections were just used. Only that connect-timeout is
+ * retried; the race itself runs with no retries.
  */
 export async function warmPool(n: number): Promise<void> {
-  await Promise.all(Array.from({ length: n }, () => db().$queryRaw`SELECT 1 FROM pg_sleep(0.05)`));
+  for (let round = 1; ; round++) {
+    const results = await Promise.allSettled(
+      Array.from({ length: n }, () => db().$queryRaw`SELECT 1 FROM pg_sleep(0.05)`),
+    );
+    const failures = results.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
+    if (failures.length === 0) return;
+    const onlyConnectTimeouts = failures.every((e) =>
+      String(e).includes("timeout exceeded when trying to connect"),
+    );
+    if (round >= 3 || !onlyConnectTimeouts) throw failures[0];
+  }
 }

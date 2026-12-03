@@ -18,6 +18,7 @@ import { POST as confirmRoute } from "@/app/api/holds/[id]/confirm/route";
 import { GET as getHoldRoute } from "@/app/api/holds/[id]/route";
 import * as sweepRoute from "@/app/api/internal/expire-holds/route";
 import { GET as reconcileAllRoute } from "@/app/api/internal/reconcile/route";
+import { GET as healthRoute } from "@/app/api/health/route";
 import { GET as meRoute } from "@/app/api/me/route";
 import { GET as specRoute } from "@/app/api/openapi.json/route";
 import { examples } from "@/server/openapi/examples";
@@ -192,6 +193,8 @@ describe("real responses match the documented schemas", () => {
   });
 
   it("a full user and organizer journey", async () => {
+    await check("get", "/api/health", await healthRoute());
+
     // Register both roles.
     const org = (
       await check(

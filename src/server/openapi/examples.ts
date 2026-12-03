@@ -145,5 +145,6 @@ export const examples = {
       },
     ],
   },
+  health: { status: "ok", database: "ok", time: "2026-12-03T12:00:00.000Z" },
   sweep: { concerts: 3, holds: 7, tickets: 12, rateLimitRowsDeleted: 40 },
 };

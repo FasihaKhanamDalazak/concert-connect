@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   "IDEMPOTENCY_KEY_REUSED",
   "VALIDATION_ERROR",
   "RATE_LIMITED",
+  "SERVICE_UNAVAILABLE",
   "INTERNAL_ERROR",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

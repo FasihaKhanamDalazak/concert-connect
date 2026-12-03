@@ -421,6 +421,49 @@ stores the cookie and sends it with every later "Try it out". The `X-Auth-Return
 header makes Auth.js answer with JSON (`{ url }`) instead of a redirect. The `sessionCookie`
 security scheme is documentary: there is nothing to paste.
 
+## Production readiness (implemented)
+
+**Database unavailable → 503.** `errorResponse` (`src/server/http.ts`) turns database
+unavailability into `503 SERVICE_UNAVAILABLE` with `Retry-After: 5` instead of a `500`, so a
+client knows to retry. `isDatabaseUnavailable` recognises only shapes observed from the real
+client, each covered by a test that produces it for real:
+
+| Situation                                    | Error seen                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Database never reachable (model query / raw) | `P1001` / `P2010` "Can't reach database server"                                  |
+| Transaction cannot start in time, or expired | `P2028`                                                                          |
+| Pool cannot get a connection in time         | plain `Error: timeout exceeded when trying to connect`                           |
+| New connection to a silent host times out    | plain `Error: Connection terminated due to connection timeout`                   |
+| Database went away after the pool connected  | code `ECONNREFUSED` (empty message); `P2010` "Server has closed the connection." |
+
+`P2010` also carries genuine SQL errors (constraint violations, deadlocks), so for it only the
+connection messages count; a check-constraint violation is asserted to stay a `500`. The last row
+was missed at first: the live outage check (stop the database container, call the API) returned
+`500` for `/api/concerts`, because `localhost` resolves to `::1` and `127.0.0.1` and a refusal on
+both surfaces as a multi-address error with only a code. A test now reproduces it with a TCP proxy
+to the test database that is killed mid-flight.
+
+A 503 does not promise nothing was written: a connection lost during `COMMIT` leaves the outcome
+unknown. Confirm is safe to retry with the same `Idempotency-Key`; for holds, re-read state.
+
+**Health:** `GET /api/health` (public, never prerendered) runs `SELECT now()` with a 3 s cap.
+Tests: 200 with the database clock; 503 for an unreachable database; 503 within ~3 s for a host
+that never answers. Removing the cap makes the last one take the full 20 s connect timeout.
+
+**Environment:** `CRON_SECRET` is required when `NODE_ENV=production`. `requireCronSecret` reads
+the request header before the environment, so `next build` (which runs with
+`NODE_ENV=production` and no secrets) marks the internal routes dynamic instead of failing the
+env check while prerendering.
+
+**Neon pooling:** checked in `@prisma/adapter-pg`: statement names are only set when a
+`statementNameGenerator` is configured (we do not), so every query uses unnamed statements,
+compatible with PgBouncer transaction mode. Row locks are taken inside explicit transactions,
+which transaction mode keeps on one server connection.
+
+**Headers:** security headers on every route; on `/api/docs` a CSP of `'self'` only, with
+`'unsafe-inline'` for styles (Swagger UI uses style attributes) and no `'unsafe-eval'` (the
+bundle's only `Function()` use is a `globalThis` fallback). Not yet checked in a browser.
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies
@@ -452,6 +495,17 @@ recurs, about once every few full runs: in the cancellation and reconciliation m
 the first concurrency test of a run 4 times, always as this connect timeout, never as a wrong
 result, and the immediate rerun passed each time. 300 raw `pg` connections (30 at once) all
 opened within 0.6 s when probed right after, so the root cause is still unknown.
+
+Later it was reproduced without any app code: a plain `pg` probe (30 connections at once) had 1
+of 240 connections hang until its 10 s timeout, and Postgres logged nothing for it, so the
+connection most likely never reached Postgres (Docker Desktop's Windows→WSL port forwarding). It
+comes in bursts, most often right after the laptop wakes from standby or after the database
+container restarts, and when free RAM is low (179–440 MB of 7.6 GB observed). `warmPool` now
+retries a round that hit exactly this connect timeout, and finishes only after a clean round (a
+hung round lasts long enough for the other connections to reach the pool's idle timeout, so they
+are re-opened too). Up to 3 rounds; the race itself is never retried. This turns isolated stalls
+into passes; a longer burst still fails the test, always as a connect timeout, never as a wrong
+inventory result.
 
 The development laptop also enters Windows Modern Standby when idle, which suspends Docker and
 Node mid-run: one full-suite run stalled for 46 minutes with no database activity, and the power

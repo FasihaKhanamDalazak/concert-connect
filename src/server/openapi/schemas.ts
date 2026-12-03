@@ -193,6 +193,11 @@ export const responses = {
     tickets: count,
     rateLimitRowsDeleted: count,
   }),
+  HealthResponse: z.strictObject({
+    status: z.literal("ok"),
+    database: z.literal("ok"),
+    time: ts.describe("Database clock"),
+  }),
   CsrfResponse: z.strictObject({ csrfToken: z.string() }),
   AuthRedirectResponse: z.strictObject({
     url: z

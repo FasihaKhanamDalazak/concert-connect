@@ -66,17 +66,18 @@ the suite refuses to start unless the database name ends in `_test`. Override th
 
 ## Environment variables
 
-| Variable                | Required | Description                                                                                   |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes      | PostgreSQL connection string (pooled on Neon)                                                 |
-| `DIRECT_URL`            | no       | Direct (non-pooled) URL for migrations                                                        |
-| `AUTH_SECRET`           | yes      | Session signing secret, at least 32 characters                                                |
-| `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`                                                           |
-| `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`                                                          |
-| `CRON_SECRET`           | no       | Bearer secret for `/api/internal/*` (sweeper, reconcile; min 16 chars). Unset = both disabled |
-| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10`                                             |
+| Variable                | Required   | Description                                                                                                                        |
+| ----------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes        | PostgreSQL connection string (pooled on Neon)                                                                                      |
+| `DIRECT_URL`            | no         | Direct (non-pooled) URL for migrations                                                                                             |
+| `AUTH_SECRET`           | yes        | Session signing secret, at least 32 characters                                                                                     |
+| `HOLD_DURATION_MINUTES` | no         | How long a hold lasts. Default `10`                                                                                                |
+| `MAX_TICKETS_PER_HOLD`  | no         | Max tickets in one hold. Default `6`                                                                                               |
+| `CRON_SECRET`           | production | Bearer secret for `/api/internal/*` (sweeper, reconcile; min 16 chars). Unset = both disabled; required when `NODE_ENV=production` |
+| `DATABASE_POOL_MAX`     | no         | Max DB connections per app instance. Default `10`                                                                                  |
 
-Variables are validated at first use by `src/server/env.ts`.
+Variables are validated at first use by `src/server/env.ts` (not at build time, so `next build`
+needs no secrets). In production a missing `CRON_SECRET` is an error.
 
 ## Scripts
 
@@ -134,6 +135,27 @@ Endpoints:
 | GET       | `/api/docs`, `/api/openapi.json`                       | public                                |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
+
+## Deployment (Vercel + Neon)
+
+Not deployed yet (planned milestone). What the code is prepared for:
+
+- **Database URLs.** `DATABASE_URL` = Neon's **pooled** connection string (PgBouncer, transaction
+  mode) for the app; `DIRECT_URL` = the **direct** string, used only by `prisma migrate deploy`.
+  The app's locking runs inside explicit transactions and uses only unnamed prepared statements
+  (checked in `@prisma/adapter-pg`), which is what transaction pooling supports.
+- **Migrations:** run `npx prisma migrate deploy` against `DIRECT_URL` before or during deploy.
+- **Sweeper:** `vercel.json` schedules `GET /api/internal/expire-holds` daily (03:00 UTC), the
+  most frequent schedule Vercel's Hobby plan allows. Ticket counts do not depend on it: every
+  inventory operation expires overdue holds first (lazy expiry); the sweeper only tidies up. On a
+  paid plan it can run every minute. Vercel is expected to send `CRON_SECRET` as a bearer token;
+  to be verified at deployment.
+- **Health:** `GET /api/health` returns `200` when the app can query the database within 3 s,
+  `503` otherwise.
+- **Outages:** an unreachable or overloaded database gives `503 SERVICE_UNAVAILABLE` with
+  `Retry-After: 5`, never a `500`.
+- **Headers:** `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`,
+  HSTS on every route; a strict Content-Security-Policy on `/api/docs` (same-origin only).
 
 ## Docs
 

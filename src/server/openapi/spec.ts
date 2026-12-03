@@ -41,6 +41,19 @@ export function operations(): Operation[] {
   const { MAX_TICKETS_PER_HOLD, HOLD_DURATION_MINUTES } = getEnv();
   return [
     {
+      method: "get",
+      path: "/api/health",
+      tag: "Operations",
+      summary: "Health check",
+      description:
+        "Checks that the app can query the database within 3 seconds. `503` when it cannot. For uptime monitors and load balancers.",
+      auth: "public",
+      success: [
+        { status: 200, body: "HealthResponse", description: "Healthy", example: ex.health },
+      ],
+      errors: [],
+    },
+    {
       method: "post",
       path: "/api/auth/register",
       tag: "Auth",
@@ -470,6 +483,21 @@ function toOpenApiOperation(op: Operation) {
     },
   };
 
+  responses[503] = {
+    description:
+      "Database unreachable or overloaded. Retry after `Retry-After` seconds. Usually nothing was written; if the connection dropped during commit the outcome is unknown, so re-read state (or, for confirm, retry with the same Idempotency-Key).",
+    headers: { "Retry-After": { schema: { type: "integer" }, example: 5 } },
+    content: {
+      "application/json": {
+        schema: ref("Error"),
+        example: errorExample(
+          "SERVICE_UNAVAILABLE",
+          "The service is temporarily unavailable. Please retry shortly.",
+        ),
+      },
+    },
+  };
+
   return {
     tags: [op.tag],
     summary: op.summary,
@@ -687,6 +715,7 @@ export function buildSpec() {
       { name: "Bookings" },
       { name: "Organizer", description: "Views for the concert's own organizer" },
       { name: "Internal", description: "Cron and operations; bearer secret" },
+      { name: "Operations", description: "Health" },
     ],
     paths,
     components: {
