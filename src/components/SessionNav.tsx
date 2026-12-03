@@ -27,6 +27,9 @@ export function SessionNav() {
 
   return (
     <nav aria-label="Account" className={styles.nav}>
+      <Link href="/my-tickets" aria-current={pathname === "/my-tickets" ? "page" : undefined}>
+        My tickets
+      </Link>
       <span className={styles.who}>
         {session.user.name}
         {session.user.role === "ORGANIZER" && <span className={styles.role}>Organizer</span>}

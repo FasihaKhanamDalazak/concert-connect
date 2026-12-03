@@ -1,0 +1,150 @@
+.note {
+  color: var(--ink-muted);
+  max-width: var(--measure);
+}
+
+.group + .group {
+  margin-top: 3rem;
+}
+
+.heading {
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 0.75rem;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+}
+
+.booking {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem 2rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.booking:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.artist {
+  font-family: var(--font-signage);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1;
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.artist a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.artist a:hover {
+  color: var(--violet);
+}
+
+.meta {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.35rem;
+  text-align: right;
+  max-width: 18rem;
+}
+
+.count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.ask {
+  margin-top: 0.5rem;
+  font-size: var(--step--1);
+}
+
+.askButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.danger,
+.quiet {
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.danger {
+  color: #fff;
+  background: var(--indigo);
+  border: 0;
+}
+
+.danger:hover {
+  background: var(--indigo-hover);
+}
+
+.quiet {
+  margin-top: 0.25rem;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--rule);
+}
+
+.quiet:hover {
+  border-color: var(--ink-muted);
+}
+
+.danger:disabled,
+.quiet:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.error {
+  font-size: var(--step--1);
+  color: var(--amber);
+}
+
+.muted .artist,
+.muted .count {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 40rem) {
+  .booking {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .askButtons {
+    justify-content: flex-start;
+  }
+}

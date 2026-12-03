@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, serverNow, type ApiResponse, type Concert } from "@/lib/api";
+import { bookingRef } from "@/lib/bookings";
 import { confirmKeyFor, formatCountdown, secondsLeft } from "@/lib/hold";
 import { errorText } from "./UpcomingConcerts";
 import styles from "./HoldPage.module.css";
@@ -157,7 +158,7 @@ export function HoldPage({ id }: { id: string }) {
               {" "}
               Booking reference{" "}
               <strong className={styles.ref} title={bookingId}>
-                {bookingId.slice(0, 8).toUpperCase()}
+                {bookingRef(bookingId)}
               </strong>
               .
             </>
@@ -165,7 +166,8 @@ export function HoldPage({ id }: { id: string }) {
         </p>
         {summary}
         <p className={styles.after}>
-          The booking is saved to your account. <Link href="/concerts">Find another show</Link>
+          <Link href="/my-tickets">See it in My tickets</Link> or{" "}
+          <Link href="/concerts">find another show</Link>.
         </p>
       </section>
     );

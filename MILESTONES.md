@@ -33,14 +33,15 @@ Legend: ✅ done · ⏳ pending
 | 24  | feat(web): frontend foundation and design system                    | api client + boundary tests; server-only mutation breaks the build; build clean; live: page, assets and seeded API data served; rendered UI not yet reviewed in a browser                                                                                                                               | ✅        |
 | 25  | feat(web): registration, login and session-aware navigation         | open-redirect guard 10 unit tests (mutation caught); login/register/openapi integration 24/24; typecheck, lint, clean build; live: register, duplicate, validation, bad/good login, session                                                                                                             | ✅        |
 | 26  | feat(web): concert discovery and details                            | list/filter query helpers 11 unit tests (mutation caught); unit 40/40; typecheck, lint, clean build; live: list, city filter, bad page, details, unknown id, availability on DB clock                                                                                                                   | ✅        |
-| 27  | feat(web): ticket holds with countdown and booking confirmation     | unit 49/49 (countdown, server-clock offset, confirm-key reuse; key mutation caught); typecheck, lint, clean build; live HTTP flow with 1-min holds: hold, owner-only, confirm, replay (200 + Idempotent-Replayed), cancel twice, over-limit, insufficient, expired confirm → HOLD_EXPIRED, reconcile ok | ⏳        |
+| 27  | feat(web): ticket holds with countdown and booking confirmation     | unit 49/49 (countdown, server-clock offset, confirm-key reuse; key mutation caught); typecheck, lint, clean build; live HTTP flow with 1-min holds: hold, owner-only, confirm, replay (200 + Idempotent-Replayed), cancel twice, over-limit, insufficient, expired confirm → HOLD_EXPIRED, reconcile ok | ✅        |
+| 28  | feat(web): my tickets with booking cancellation                     | unit 52/52 (grouping on server time; boundary mutation caught); typecheck, lint, clean build; live: logged-out 401, list, cancel releases tickets, other user → NOT_FOUND, cancel twice → BOOKING_ALREADY_CANCELLED, reconcile ok                                                                       | ⏳        |
 
 ## Planned (not started)
 
-| #     | Commit     | Delivers                                        |
-| ----- | ---------- | ----------------------------------------------- |
-| 28–30 | frontend   | my tickets, organizer dashboard, Playwright e2e |
-| 31    | deployment | Vercel + Neon, verified live                    |
+| #     | Commit     | Delivers                            |
+| ----- | ---------- | ----------------------------------- |
+| 29–30 | frontend   | organizer dashboard, Playwright e2e |
+| 31    | deployment | Vercel + Neon, verified live        |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.

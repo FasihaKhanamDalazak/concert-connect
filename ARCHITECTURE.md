@@ -532,6 +532,16 @@ The hold page shows a countdown to `expiresAt` and Confirm / Cancel.
 - _Reloads._ The page always reads the hold's real status. A confirmed hold finds its booking in
   `/api/bookings` by `holdId`; someone else's hold is "not found" (ownership is server-side).
 
+**My tickets.** `/my-tickets` reads `GET /api/bookings` and groups the result
+(`src/lib/bookings.ts`): upcoming (confirmed, not started), past (confirmed, started: no longer
+cancellable, as the server also enforces) and cancelled. "Started" is judged against
+`serverNow()`, sampled when the list loads, so render stays pure and a wrong browser clock does
+not move a show between groups. Cancelling asks for confirmation inline (no browser dialog), then
+posts to `/api/bookings/{id}/cancel`; `BOOKING_ALREADY_CANCELLED` (e.g. from another tab)
+reloads the list, `CONCERT_UNAVAILABLE` explains that the show has started. Active, unconfirmed
+holds are not listed: the API has no "my holds" endpoint, and a hold is reachable from its own
+page for its lifetime.
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies
