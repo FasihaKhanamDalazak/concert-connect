@@ -11,7 +11,7 @@ export default function HomePage() {
           them in the meantime, and if you change your mind they go straight back on sale.
         </p>
       </section>
-      <UpcomingConcerts />
+      <UpcomingConcerts heading="Coming up" />
     </>
   );
 }

@@ -503,6 +503,18 @@ page cannot say _why_ a login failed: the server deliberately answers the same f
 a wrong password and a rate-limited attempt. With Cache Components on, both pages prerender
 their heading and stream the per-request form (the `?next=` read sits inside `<Suspense>`).
 
+**Concerts.** `/concerts` lists upcoming published concerts with a city filter and paging held
+in the URL (`?city=&page=`, parsed and built in `src/lib/concerts-query.ts`); the filter is a
+plain GET form, so it is shareable and works without JavaScript. Each row links to
+`/concerts/[id]`, which loads the concert and `/api/concerts/{id}/availability` and re-polls
+availability every 15 s while the tab is visible (a failed refresh keeps the last figure and its
+"checked at" time). The figure is labelled as a guide: only the hold transaction decides.
+"Already taken place" is judged against the availability response's `asOf` (database clock),
+not the browser clock. Unknown or invalid ids show "not found" in the page; since the page is
+client-rendered the HTTP status is still 200. Organizer image URLs are shown with a plain
+`<img>`: they can be on any host, which `next/image` would require allowlisting. The header nav
+sits in its own `<Suspense>` because it reads the URL, which is request data on dynamic routes.
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

@@ -1,0 +1,44 @@
+.title {
+  font-family: var(--font-signage);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  line-height: 0.95;
+  margin-bottom: 1.5rem;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  width: min(100%, 16rem);
+  padding: 0.6rem 0.85rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--riser);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.button {
+  padding: 0.6rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--indigo);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--indigo-hover);
+}

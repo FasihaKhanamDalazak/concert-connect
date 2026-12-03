@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SessionProvider } from "next-auth/react";
+import { Suspense } from "react";
 import { SessionNav } from "@/components/SessionNav";
 import styles from "./layout.module.css";
 
@@ -14,7 +15,13 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className={styles.wordmark}>
           SlotSync
         </Link>
-        <SessionNav />
+        <div className={styles.nav}>
+          <Link href="/concerts">Concerts</Link>
+          {/* SessionNav reads the URL (for ?next=), which is request data on dynamic routes. */}
+          <Suspense>
+            <SessionNav />
+          </Suspense>
+        </div>
       </header>
       <main id="main" className={styles.main}>
         {children}
