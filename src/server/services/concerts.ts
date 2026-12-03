@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ConcertStatus, Prisma } from "@/generated/prisma/client";
 import { getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { AppError, forbidden, notFound } from "../errors";
-import { expireOverdueHolds } from "./expiry";
+import { cancelActiveHolds, expireOverdueHolds } from "./expiry";
 
 const MAX_CAPACITY = 100_000;
 
@@ -144,11 +144,17 @@ export async function updateConcert(
       throw new AppError(409, "CONCERT_CANCELLED", "A cancelled concert cannot be modified");
     }
 
+    let available = c.availableTickets;
+    if (patch.capacity !== undefined || patch.status === "CANCELLED") {
+      // Overdue holds must not count as reserved, and are recorded as expired, not cancelled.
+      available += (await expireOverdueHolds(tx, id)).tickets;
+    }
+    // Cancelling the concert gives back every active hold; confirmed bookings stay as they are.
+    if (patch.status === "CANCELLED") available += (await cancelActiveHolds(tx, id)).tickets;
+
     let availableTickets: number | undefined;
     if (patch.capacity !== undefined) {
-      // Overdue holds must not count as reserved.
-      const released = await expireOverdueHolds(tx, id);
-      const reserved = c.capacity - c.availableTickets - released.tickets;
+      const reserved = c.capacity - available;
       if (patch.capacity < reserved) {
         throw new AppError(
           409,

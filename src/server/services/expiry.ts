@@ -2,35 +2,46 @@ import type { Prisma } from "@/generated/prisma/client";
 import { INVENTORY_TX_OPTIONS, getDb } from "../db/client";
 
 /**
- * Releases every overdue ACTIVE hold of one concert, in one statement:
- * mark it EXPIRED, write a HOLD_EXPIRED ledger row, give the tickets back.
+ * Releases ACTIVE holds of one concert in one statement: set the new status, write the ledger
+ * row, give the tickets back.
  *
- * The caller MUST already hold the concert row lock (SELECT ... FOR UPDATE), so expiry follows
- * the same lock order as every other inventory writer. The `status = 'ACTIVE'` condition makes
- * the release exactly-once: a hold that someone else already expired, confirmed or cancelled is
- * skipped. "Overdue" is judged by the database clock.
+ * The caller MUST already hold the concert row lock (SELECT ... FOR UPDATE), so this follows the
+ * same lock order as every other inventory writer. The `status = 'ACTIVE'` condition makes the
+ * release exactly-once: a hold someone else already expired, confirmed or cancelled is skipped.
  */
-export async function expireOverdueHolds(
+async function releaseActiveHolds(
   tx: Prisma.TransactionClient,
   concertId: string,
+  mode: "EXPIRED" | "CANCELLED",
 ): Promise<{ holds: number; tickets: number }> {
+  const op = mode === "EXPIRED" ? "HOLD_EXPIRED" : "HOLD_CANCELLED";
   const [row] = await tx.$queryRaw<{ holds: number; tickets: number }[]>`
-    WITH expired AS (
-      UPDATE "Hold" SET status = 'EXPIRED', "updatedAt" = now()
-      WHERE "concertId" = ${concertId}::uuid AND status = 'ACTIVE' AND "expiresAt" <= now()
+    WITH released_holds AS (
+      UPDATE "Hold" SET status = ${mode}::"HoldStatus", "updatedAt" = now()
+      WHERE "concertId" = ${concertId}::uuid AND status = 'ACTIVE'
+        AND (${mode}::text = 'CANCELLED' OR "expiresAt" <= now())
       RETURNING id, quantity
     ), ledger AS (
       INSERT INTO "InventoryLedger" ("concertId", "holdId", operation, quantity)
-      SELECT ${concertId}::uuid, id, 'HOLD_EXPIRED', quantity FROM expired
+      SELECT ${concertId}::uuid, id, ${op}::"LedgerOperation", quantity FROM released_holds
     ), released AS (
       UPDATE "Concert"
-      SET "availableTickets" = "availableTickets" + (SELECT SUM(quantity) FROM expired),
+      SET "availableTickets" = "availableTickets" + (SELECT SUM(quantity) FROM released_holds),
           "updatedAt" = now()
-      WHERE id = ${concertId}::uuid AND EXISTS (SELECT 1 FROM expired)
+      WHERE id = ${concertId}::uuid AND EXISTS (SELECT 1 FROM released_holds)
     )
-    SELECT count(*)::int AS holds, COALESCE(SUM(quantity), 0)::int AS tickets FROM expired`;
+    SELECT count(*)::int AS holds, COALESCE(SUM(quantity), 0)::int AS tickets
+    FROM released_holds`;
   return row;
 }
+
+/** Lazy expiry: releases every overdue ACTIVE hold (database clock). Caller holds the lock. */
+export const expireOverdueHolds = (tx: Prisma.TransactionClient, concertId: string) =>
+  releaseActiveHolds(tx, concertId, "EXPIRED");
+
+/** Concert cancellation: releases every ACTIVE hold. Caller holds the lock. */
+export const cancelActiveHolds = (tx: Prisma.TransactionClient, concertId: string) =>
+  releaseActiveHolds(tx, concertId, "CANCELLED");
 
 /** Concerts handled per sweep; the next run picks up the rest. */
 export const SWEEP_BATCH = 200;

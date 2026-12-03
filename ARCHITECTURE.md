@@ -180,8 +180,8 @@ with `FOR UPDATE` removed it fails every time (14 available instead of 13). A fi
 test fired requests in parallel and hoped they would interleave; it passed even without the lock,
 so it was replaced.
 
-Not yet handled: cancelling a concert does not release its holds or bookings (cancellation
-milestone).
+Cancelling a concert (`PATCH` with `status: "CANCELLED"`) releases its active holds in the same
+transaction (see Cancellation).
 
 ## Expiration (implemented)
 
@@ -265,6 +265,45 @@ exist to prevent.
 
 `GET /api/bookings` lists the caller's bookings (newest first, with concert summary);
 `GET /api/bookings/{id}` returns one, 404 for anyone but the owner.
+
+## Cancellation (implemented)
+
+All three paths follow the inventory locking protocol: concert `FOR UPDATE` first, then a
+conditional status change whose row count decides who wins, then the ticket release and its ledger
+row, in one transaction.
+
+- **Hold** — `POST /api/holds/{id}/cancel` (`cancelHold` in `holds.ts`). Lazy expiry runs first,
+  so an overdue hold is recorded as `HOLD_EXPIRED` (not cancelled) and the call returns
+  `409 HOLD_EXPIRED`; as in confirm, that result is returned out of the transaction so the expiry
+  commits. Then `UPDATE "Hold" ... WHERE status = 'ACTIVE'`: no row → `409 HOLD_NOT_ACTIVE` with
+  the current status. Otherwise `availableTickets += q` and a `HOLD_CANCELLED` (+q) ledger row.
+- **Booking** — `POST /api/bookings/{id}/cancel` (`cancelBooking` in `bookings.ts`). Refused once
+  the concert has started (`409 CONCERT_UNAVAILABLE`). `UPDATE "Booking" ... WHERE status =
+'CONFIRMED'`: no row → `409 BOOKING_ALREADY_CANCELLED`. Otherwise `availableTickets += q` and a
+  `BOOKING_CANCELLED` (+q) ledger row. The hold stays `CONFIRMED`, as history of how the booking
+  was made; the inventory invariant counts confirmed **bookings**, not confirmed holds.
+- **Concert** — `PATCH /api/concerts/{id}` with `status: "CANCELLED"` first expires overdue holds,
+  then releases every remaining active hold as `HOLD_CANCELLED`, in one statement (the same
+  data-modifying CTE as expiry, `releaseActiveHolds` in `expiry.ts`). Confirmed bookings are kept
+  (refunds are out of scope); new holds and confirms are already refused for a cancelled concert.
+
+Owner-only: anyone else's hold or booking is `404`. Cancel needs no idempotency key: a repeat is
+harmless, it releases nothing and gets `409`.
+
+Tested concurrently: 20 simultaneous cancels of one hold, and of one booking, release exactly once;
+cancel racing confirm on 20 holds always has exactly one winner (observed splits 15/5, 18/2, 17/3
+cancelled/confirmed); cancel racing expiry and 6 sweepers releases each hold exactly once; cancels
+racing 20 new hold requests on a sold-out concert never oversell; a concert cancelled while 20 hold
+requests run leaves no active hold behind.
+
+| Removed (each alone)                     | Result                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `status = 'ACTIVE'` in the hold cancel   | tickets released twice, expired/confirmed holds "cancelled" (7 tests fail)          |
+| Concert `FOR UPDATE` in the hold cancel  | cancel vs confirm deadlocks (`40P01`): opposite lock order on Hold and Concert rows |
+| `status = 'CONFIRMED'` in booking cancel | a second cancel releases the tickets again (3 tests fail)                           |
+
+The deadlock row is the same lesson as the unlocked sweeper: the concert lock is what gives every
+writer one lock order.
 
 ## Reconciliation (design)
 
@@ -383,6 +422,4 @@ The sweeper endpoint is protected by `CRON_SECRET` (see Expiration).
 
 Only the owner can confirm a hold (anyone else gets 404, as if it did not exist) or read a booking.
 
-### Still to come (design)
-
-Users cancel only their own holds and bookings.
+Only the owner can cancel a hold or a booking (anyone else gets 404).

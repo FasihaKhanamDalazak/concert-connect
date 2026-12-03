@@ -196,3 +196,48 @@ export async function getBooking(bookingId: string, userId: string) {
   if (!booking || booking.userId !== userId) throw notFound("Booking not found");
   return booking;
 }
+
+/**
+ * The owner cancels a CONFIRMED booking and its tickets go back on sale. Same protocol as every
+ * inventory writer: lock the concert, then a conditional CONFIRMED -> CANCELLED update whose row
+ * count decides who wins, so parallel cancels release the tickets exactly once.
+ */
+export async function cancelBooking(bookingId: string, userId: string) {
+  if (!isUuid(bookingId)) throw notFound("Booking not found");
+
+  return getDb().$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: { userId: true, concertId: true },
+    });
+    if (!booking || booking.userId !== userId) throw notFound("Booking not found");
+    const [concert] = await tx.$queryRaw<{ started: boolean }[]>`
+      SELECT "startsAt" <= now() AS started
+      FROM "Concert" WHERE id = ${booking.concertId}::uuid FOR UPDATE`;
+    if (concert.started) {
+      throw new AppError(409, "CONCERT_UNAVAILABLE", "This concert has already started");
+    }
+
+    const [cancelled] = await tx.$queryRaw<{ quantity: number }[]>`
+      UPDATE "Booking" SET status = 'CANCELLED', "updatedAt" = now()
+      WHERE id = ${bookingId}::uuid AND status = 'CONFIRMED'
+      RETURNING quantity`;
+    if (!cancelled) {
+      throw new AppError(409, "BOOKING_ALREADY_CANCELLED", "This booking is already cancelled");
+    }
+
+    await tx.$executeRaw`
+      UPDATE "Concert"
+      SET "availableTickets" = "availableTickets" + ${cancelled.quantity}, "updatedAt" = now()
+      WHERE id = ${booking.concertId}::uuid`;
+    await tx.inventoryLedger.create({
+      data: {
+        concertId: booking.concertId,
+        bookingId,
+        operation: "BOOKING_CANCELLED",
+        quantity: cancelled.quantity,
+      },
+    });
+    return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, select: bookingWithConcert });
+  }, INVENTORY_TX_OPTIONS);
+}

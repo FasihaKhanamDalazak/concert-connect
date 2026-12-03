@@ -95,3 +95,56 @@ export async function getHold(holdId: string, userId: string) {
   if (!hold || hold.userId !== userId) throw notFound("Hold not found");
   return hold;
 }
+
+/**
+ * The owner gives an ACTIVE hold back. Same protocol as every inventory writer: lock the concert,
+ * release overdue holds, then a conditional ACTIVE -> CANCELLED update whose row count decides
+ * who wins (a second cancel, a confirm or an expiry can never release the same tickets twice).
+ */
+export async function cancelHold(holdId: string, userId: string) {
+  if (!isUuid(holdId)) throw notFound("Hold not found");
+
+  const result = await getDb().$transaction(async (tx) => {
+    // A hold's owner and concert never change, so reading them before the lock is safe.
+    const hold = await tx.hold.findUnique({
+      where: { id: holdId },
+      select: { userId: true, concertId: true },
+    });
+    if (!hold || hold.userId !== userId) throw notFound("Hold not found");
+    await tx.$queryRaw`SELECT 1 FROM "Concert" WHERE id = ${hold.concertId}::uuid FOR UPDATE`;
+
+    await expireOverdueHolds(tx, hold.concertId);
+    const [cancelled] = await tx.$queryRaw<HoldView[]>`
+      UPDATE "Hold" SET status = 'CANCELLED', "updatedAt" = now()
+      WHERE id = ${holdId}::uuid AND status = 'ACTIVE'
+      RETURNING id, "userId", "concertId", quantity, status, "expiresAt", "createdAt"`;
+    if (!cancelled) {
+      const { status } = await tx.hold.findUniqueOrThrow({
+        where: { id: holdId },
+        select: { status: true },
+      });
+      // Return instead of throwing, so a just-done expiry commits and the tickets go back now.
+      return { ok: false as const, status };
+    }
+
+    await tx.$executeRaw`
+      UPDATE "Concert"
+      SET "availableTickets" = "availableTickets" + ${cancelled.quantity}, "updatedAt" = now()
+      WHERE id = ${hold.concertId}::uuid`;
+    await tx.$executeRaw`
+      INSERT INTO "InventoryLedger" ("concertId", "holdId", operation, quantity)
+      VALUES (${hold.concertId}::uuid, ${holdId}::uuid, 'HOLD_CANCELLED', ${cancelled.quantity})`;
+    return { ok: true as const, hold: cancelled };
+  }, INVENTORY_TX_OPTIONS);
+
+  if (!result.ok) {
+    const { status } = result;
+    if (status === "EXPIRED") {
+      throw new AppError(409, "HOLD_EXPIRED", "This hold has expired; its tickets were released");
+    }
+    throw new AppError(409, "HOLD_NOT_ACTIVE", `This hold is already ${status.toLowerCase()}`, {
+      status,
+    });
+  }
+  return result.hold;
+}
