@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, serverNow } from "@/lib/api";
 
 const respond = (status: number, body: string, headers: Record<string, string> = {}) =>
   vi.stubGlobal(
@@ -69,5 +69,28 @@ describe("api client", () => {
       vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
     );
     expect(await failure(api("/api/x"))).toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+  });
+});
+
+describe("serverNow", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("follows the server's clock from the Date header, even when the browser clock is wrong", async () => {
+    vi.useFakeTimers({ now: new Date("2026-01-01T12:00:00Z"), toFake: ["Date"] });
+    respond(200, "{}", { date: "Thu, 01 Jan 2026 12:05:00 GMT" }); // server is 5 minutes ahead
+    await api("/api/x");
+    expect(new Date(serverNow()).toISOString()).toBe("2026-01-01T12:05:00.000Z");
+
+    vi.setSystemTime(new Date("2026-01-01T12:00:30Z"));
+    expect(new Date(serverNow()).toISOString()).toBe("2026-01-01T12:05:30.000Z");
+  });
+
+  it("keeps the last offset when a response has no Date header", async () => {
+    vi.useFakeTimers({ now: new Date("2026-01-01T12:00:00Z"), toFake: ["Date"] });
+    respond(200, "{}", { date: "Thu, 01 Jan 2026 11:59:00 GMT" });
+    await api("/api/x");
+    respond(200, "{}");
+    await api("/api/x");
+    expect(new Date(serverNow()).toISOString()).toBe("2026-01-01T11:59:00.000Z");
   });
 });

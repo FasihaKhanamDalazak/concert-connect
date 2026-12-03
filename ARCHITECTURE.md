@@ -515,6 +515,23 @@ client-rendered the HTTP status is still 200. Organizer image URLs are shown wit
 `<img>`: they can be on any host, which `next/image` would require allowlisting. The header nav
 sits in its own `<Suspense>` because it reads the URL, which is request data on dynamic routes.
 
+**Holding and confirming.** The concert page's ticket selector posts to
+`/api/concerts/{id}/holds` (logged-out visitors get a login link that returns them to the
+concert) and moves to `/holds/[id]`. A refused hold says why: `INSUFFICIENT_INVENTORY` shows the
+server's latest count (from the error's `details.available`) and updates the figure on the page.
+The hold page shows a countdown to `expiresAt` and Confirm / Cancel.
+
+- _Countdown clock._ `expiresAt` is database time, and the browser clock may be wrong. `api()`
+  records the offset from each response's `Date` header and `serverNow()` applies it. The
+  countdown is display only: the server expires holds on its own clock, and a late confirm gets
+  `HOLD_EXPIRED`, which the page shows as "your hold ran out".
+- _Idempotent confirm from the browser._ One `Idempotency-Key` per hold, created on the first
+  attempt and kept in `sessionStorage` (`src/lib/hold.ts`). Double clicks, a retry after a
+  dropped connection, or a reload all send the same key, so the server replays the original
+  booking. A network error or 5xx on confirm therefore says "press Confirm again: it is safe".
+- _Reloads._ The page always reads the hold's real status. A confirmed hold finds its booking in
+  `/api/bookings` by `holdId`; someone else's hold is "not found" (ownership is server-side).
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

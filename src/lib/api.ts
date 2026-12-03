@@ -24,6 +24,14 @@ export class ApiError extends Error {
   }
 }
 
+// Server clock minus browser clock, in ms, from the Date header of the latest API response.
+// shortcut: Date has 1 s resolution and is the app server's clock (NTP-synced with the database
+// in practice); good enough for a countdown the server does not rely on.
+let clockOffsetMs = 0;
+
+/** The current time on the server's clock, for countdowns to server timestamps (e.g. expiresAt). */
+export const serverNow = () => Date.now() + clockOffsetMs;
+
 type Options = { method?: string; json?: unknown; headers?: Record<string, string> };
 
 /** Calls the SlotSync API on the same origin. Resolves with the JSON body or throws ApiError. */
@@ -43,6 +51,9 @@ export async function api<T>(path: string, { method = "GET", json, headers }: Op
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "Could not reach SlotSync. Check your connection.");
   }
+
+  const serverDate = Date.parse(res.headers.get("date") ?? "");
+  if (Number.isFinite(serverDate)) clockOffsetMs = serverDate - Date.now();
 
   const body: unknown = await res.json().catch(() => null);
   if (res.ok) return body as T;

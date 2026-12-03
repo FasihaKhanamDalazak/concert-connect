@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiError, type ApiResponse, type Concert } from "@/lib/api";
+import { HoldTickets } from "./HoldTickets";
 import { errorText, TicketsLeft } from "./UpcomingConcerts";
 import styles from "./ConcertDetails.module.css";
 
@@ -142,11 +143,23 @@ export function ConcertDetails({ id }: { id: string }) {
         <h2 id="tickets" className={styles.ticketsHeading}>
           Tickets
         </h2>
-        <TicketsStatus concert={c} availability={a} startsAt={startsAt} />
+        <TicketsStatus
+          concert={c}
+          availability={a}
+          startsAt={startsAt}
+          onAvailable={(availableTickets) =>
+            setState((s) =>
+              s.kind === "ready"
+                ? { ...s, availability: { ...s.availability, availableTickets } }
+                : s,
+            )
+          }
+        />
         {a.status === "PUBLISHED" && (
           <p className={styles.small}>
             Checked at {asOf}, and again every {REFRESH_MS / 1000} seconds while this page is open.
-            This is a guide: tickets are only yours once they are held for you.
+            This is a guide: tickets are only yours once they are held for you, and the hold is
+            decided when you press the button.
           </p>
         )}
       </section>
@@ -164,10 +177,12 @@ function TicketsStatus({
   concert,
   availability,
   startsAt,
+  onAvailable,
 }: {
   concert: Concert;
   availability: Availability;
   startsAt: Date;
+  onAvailable: (available: number) => void;
 }) {
   if (availability.status === "CANCELLED") return <p>This concert has been cancelled.</p>;
   if (availability.status === "DRAFT") {
@@ -176,9 +191,18 @@ function TicketsStatus({
   // The database clock (asOf), not the browser's, decides whether the show has started.
   if (startsAt <= new Date(availability.asOf)) return <p>This concert has already taken place.</p>;
   return (
-    <div className={styles.count} aria-live="polite">
-      <TicketsLeft available={availability.availableTickets} capacity={concert.capacity} />
-      <span className={styles.small}>of {availability.capacity}</span>
-    </div>
+    <>
+      <div className={styles.count} aria-live="polite">
+        <TicketsLeft available={availability.availableTickets} capacity={concert.capacity} />
+        <span className={styles.small}>of {availability.capacity}</span>
+      </div>
+      {availability.availableTickets > 0 && (
+        <HoldTickets
+          concertId={concert.id}
+          available={availability.availableTickets}
+          onAvailable={onAvailable}
+        />
+      )}
+    </>
   );
 }
