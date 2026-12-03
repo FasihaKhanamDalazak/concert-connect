@@ -1,0 +1,108 @@
+.heading {
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 0.75rem;
+}
+
+.note {
+  color: var(--ink-muted);
+  max-width: var(--measure);
+  margin-top: 1.5rem;
+}
+
+.retry {
+  margin-top: 1rem;
+  padding: 0.6rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--indigo);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--indigo-hover);
+}
+
+.bill {
+  list-style: none;
+  padding: 0;
+}
+
+/* One line of the bill: date, who and where, how many tickets remain. */
+.act {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr auto;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.act:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.day {
+  font-weight: 600;
+}
+
+.time,
+.where {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.artist {
+  font-family: var(--font-signage);
+  font-weight: 800;
+  font-size: clamp(2rem, 5.5vw, 3.75rem);
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.5rem;
+}
+
+.left {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.low {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.soldOut {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 40rem) {
+  .act {
+    grid-template-columns: 1fr auto;
+  }
+
+  .when {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .who {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .left {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

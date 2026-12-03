@@ -464,6 +464,35 @@ which transaction mode keeps on one server connection.
 `'unsafe-inline'` for styles (Swagger UI uses style attributes) and no `'unsafe-eval'` (the
 bundle's only `Function()` use is a `globalThis` fallback). Not yet checked in a browser.
 
+## Frontend (in progress)
+
+**One app, split inside `src/`.** `src/server` and `src/app/api` are the backend;
+`src/app/(web)` (pages), `src/components` and `src/lib` are the frontend. The frontend reaches
+the backend only over HTTP, through `src/lib/api.ts`, so every booking flow in the UI exercises
+the same endpoints, locks and validation as the API tests.
+
+The split is enforced twice:
+
+- **ESLint** (`no-restricted-imports`) rejects imports of `@/server/*`, `@/auth` and the Prisma
+  client from frontend files. Type-only imports are allowed: response types are inferred from the
+  OpenAPI response schemas, so a UI type cannot drift from what the API is tested to return.
+  `tests/unit/boundaries.test.ts` runs the real config against forbidden and allowed imports.
+- **`import "server-only"`** in `src/server/db/client.ts` and `src/server/env.ts` (everything
+  that touches the database or secrets goes through one of them). Checked by mutation: a client
+  component importing the database client fails `next build` with a server-only error. Vitest
+  aliases the marker to an empty module, since tests run backend code directly.
+
+**Data loading.** Pages fetch from `/api/*` in the browser and show explicit loading, empty and
+error states. `ApiError` carries the API's error `code` (so a page can react to
+`HOLD_EXPIRED` differently from `INSUFFICIENT_INVENTORY`) and `Retry-After` for 503/429.
+
+**Visual system.** Brief: dark, deep charcoal, restrained violet/indigo. Tokens in
+`src/app/globals.css`; violet only for links and focus, indigo for the one action per screen,
+amber only for "few tickets left". Type: Big Shoulders (a face drawn from Chicago street and
+venue signage) for artist names and headings, Hanken Grotesk for text. Upcoming shows are set
+as a running bill (date, who, where, tickets left) rather than a card grid. Dates show in the
+viewer's time zone (venues have no stored zone yet).
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

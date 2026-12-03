@@ -37,6 +37,16 @@ npm run dev
 The local database runs in Docker (`docker-compose.yml`): `slotsync` for development and
 `slotsync_test` for integration tests.
 
+To see the UI with some content, add demo concerts through the API while `npm run dev` is
+running (local only; it refuses any other host and does nothing if it already ran):
+
+```bash
+npm run db:seed-demo                       # or: node scripts/seed-demo.mjs http://localhost:3001
+```
+
+It creates `organizer@demo.local` and `fan@demo.local` (password `demo-password-123`) and five
+concerts, one nearly sold out and one sold out.
+
 ## Database migrations
 
 ```bash
@@ -156,6 +166,11 @@ Not deployed yet (planned milestone). What the code is prepared for:
   `Retry-After: 5`, never a `500`.
 - **Headers:** `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`,
   HSTS on every route; a strict Content-Security-Policy on `/api/docs` (same-origin only).
+
+## Frontend
+
+Pages live in `src/app/(web)`, shared UI in `src/components`, the API client in `src/lib`. The
+frontend uses only the HTTP API; see ARCHITECTURE.md, "Frontend".
 
 ## Docs
 

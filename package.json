@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:seed-demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
