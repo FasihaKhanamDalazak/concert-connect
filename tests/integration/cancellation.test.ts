@@ -32,9 +32,9 @@ const codeOf = (r: PromiseSettledResult<unknown>) =>
       : `UNEXPECTED: ${String(r.reason)}`;
 
 const ledgerOf = async (concertId: string) =>
-  (
-    await db().inventoryLedger.findMany({ where: { concertId }, orderBy: { createdAt: "asc" } })
-  ).map((l) => `${l.operation}:${l.quantity}`);
+  (await db().inventoryLedger.findMany({ where: { concertId }, orderBy: { sequence: "asc" } })).map(
+    (l) => `${l.operation}:${l.quantity}`,
+  );
 
 beforeEach(async () => {
   await resetDb();

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ConcertStatus, Prisma } from "@/generated/prisma/client";
-import { getDb, INVENTORY_TX_OPTIONS } from "../db/client";
+import { dbNow, getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { AppError, forbidden, notFound } from "../errors";
 import { cancelActiveHolds, expireOverdueHolds } from "./expiry";
 
@@ -76,7 +76,7 @@ export function createConcert(organizerId: string, input: z.output<typeof Create
 export async function listConcerts(query: z.output<typeof ListConcertsQuery>) {
   const where: Prisma.ConcertWhereInput = {
     status: "PUBLISHED",
-    startsAt: { gte: new Date() },
+    startsAt: { gte: await dbNow() },
     ...(query.city && { city: { equals: query.city, mode: "insensitive" } }),
   };
   const [concerts, total] = await Promise.all([
@@ -105,15 +105,15 @@ export async function getConcert(id: string, viewerId: string | null) {
 export async function getAvailability(id: string, viewerId: string | null) {
   const c = await getConcert(id, viewerId);
   // Overdue holds are free even if no request or sweep has released them yet (database clock).
-  const [{ overdue }] = await getDb().$queryRaw<{ overdue: number }[]>`
-    SELECT COALESCE(SUM(quantity), 0)::int AS overdue FROM "Hold"
+  const [{ overdue, asOf }] = await getDb().$queryRaw<{ overdue: number; asOf: Date }[]>`
+    SELECT COALESCE(SUM(quantity), 0)::int AS overdue, now() AS "asOf" FROM "Hold"
     WHERE "concertId" = ${c.id}::uuid AND status = 'ACTIVE' AND "expiresAt" <= now()`;
   return {
     concertId: c.id,
     status: c.status,
     capacity: c.capacity,
     availableTickets: c.availableTickets + overdue,
-    asOf: new Date(),
+    asOf,
   };
 }
 
@@ -195,9 +195,8 @@ const buyer = { select: { id: true, name: true } } as const;
  */
 export async function listActiveHolds(concertId: string, organizerId: string) {
   await requireOwnConcert(concertId, organizerId);
-  const [{ now }] = await getDb().$queryRaw<{ now: Date }[]>`SELECT now()`;
   return getDb().hold.findMany({
-    where: { concertId, status: "ACTIVE", expiresAt: { gt: now } },
+    where: { concertId, status: "ACTIVE", expiresAt: { gt: await dbNow() } },
     orderBy: { expiresAt: "asc" },
     select: { id: true, quantity: true, expiresAt: true, createdAt: true, user: buyer },
   });

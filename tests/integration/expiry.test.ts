@@ -33,7 +33,7 @@ const ledgerOps = async (concertId: string) =>
   (
     await db().inventoryLedger.findMany({
       where: { concertId },
-      orderBy: { createdAt: "asc" },
+      orderBy: { sequence: "asc" },
     })
   ).map((l) => `${l.operation}:${l.quantity}`);
 

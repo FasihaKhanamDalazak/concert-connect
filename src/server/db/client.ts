@@ -21,3 +21,9 @@ export function getDb(): PrismaClient {
 // Many requests for one concert queue on its row lock; let them wait their turn instead of
 // failing with a transaction-start timeout.
 export const INVENTORY_TX_OPTIONS = { maxWait: 15_000, timeout: 15_000 } as const;
+
+/** The database clock: the one clock every timestamp and time comparison uses. */
+export async function dbNow(): Promise<Date> {
+  const [{ now }] = await getDb().$queryRaw<{ now: Date }[]>`SELECT now()`;
+  return now;
+}

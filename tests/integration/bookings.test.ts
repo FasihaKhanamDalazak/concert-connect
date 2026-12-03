@@ -58,7 +58,7 @@ describe("confirmHold", () => {
     expect((await db().hold.findUniqueOrThrow({ where: { id: hold.id } })).status).toBe(
       "CONFIRMED",
     );
-    const ledger = await db().inventoryLedger.findMany({ orderBy: { createdAt: "asc" } });
+    const ledger = await db().inventoryLedger.findMany({ orderBy: { sequence: "asc" } });
     expect(ledger.map((l) => `${l.operation}:${l.quantity}`)).toEqual([
       "HOLD_CREATED:-3",
       "BOOKING_CONFIRMED:0",

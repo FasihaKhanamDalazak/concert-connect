@@ -23,8 +23,8 @@ model User {
   email        String   @unique
   passwordHash String
   role         Role     @default(USER)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  createdAt    DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
+  updatedAt    DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   concerts           Concert[]
   holds              Hold[]
@@ -51,8 +51,8 @@ model Concert {
   availableTickets Int
   organizerId      String        @db.Uuid
   status           ConcertStatus @default(PUBLISHED)
-  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  createdAt        DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
+  updatedAt        DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   organizer User              @relation(fields: [organizerId], references: [id], onDelete: Restrict)
   holds     Hold[]
@@ -77,8 +77,8 @@ model Hold {
   quantity  Int
   status    HoldStatus @default(ACTIVE)
   expiresAt DateTime   @db.Timestamptz(3)
-  createdAt DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  createdAt DateTime   @default(dbgenerated("now()")) @db.Timestamptz(3)
+  updatedAt DateTime   @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   user    User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   concert Concert           @relation(fields: [concertId], references: [id], onDelete: Restrict)
@@ -103,8 +103,8 @@ model Booking {
   holdId    String        @unique @db.Uuid
   quantity  Int
   status    BookingStatus @default(CONFIRMED)
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  createdAt DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
+  updatedAt DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
@@ -124,7 +124,7 @@ model IdempotencyRecord {
   // SHA-256 hex of the request; same key + different hash => 409.
   requestHash    String
   bookingId      String   @db.Uuid
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
@@ -151,7 +151,9 @@ model InventoryLedger {
   bookingId String?         @db.Uuid
   operation LedgerOperation
   quantity  Int
-  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+  createdAt DateTime        @default(dbgenerated("now()")) @db.Timestamptz(3)
+  // Write order. Rows from one transaction share now(), so time alone cannot order the ledger.
+  sequence  BigInt          @unique @default(autoincrement())
 
   concert Concert  @relation(fields: [concertId], references: [id], onDelete: Restrict)
   hold    Hold?    @relation(fields: [holdId], references: [id], onDelete: Restrict)

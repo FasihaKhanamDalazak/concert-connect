@@ -62,6 +62,28 @@ each migration `prisma migrate diff` is run to confirm Prisma sees no drift.
 | `Hold(concertId, expiresAt) WHERE status = 'ACTIVE'` (partial) | expiry sweep: only the few active holds are indexed |
 | `Booking(concertId)`, `InventoryLedger(concertId)`             | organizer views and reconciliation sums             |
 
+### Timestamps: one clock, the database's
+
+Every stored timestamp and every time comparison uses PostgreSQL's `now()`:
+
+- `createdAt` / `updatedAt` are `dbgenerated("now()")` defaults, so Prisma never sends them, and
+  a `set_updated_at` trigger sets `updatedAt` on every `UPDATE` (Prisma or raw SQL).
+- Hold expiry, "has the concert started", "upcoming" in the concert list, and availability
+  `asOf` all read the database clock (`dbNow()` where Prisma needs a value).
+
+Why: Prisma fills `@default(now())` and `@updatedAt` with the **app server's** clock
+(`new Date()` in its runtime), while raw-SQL writes used the database clock. With both in play the
+ledger mixed two clocks: a booking confirmed within the drift window got an earlier timestamp
+than the hold it came from, which surfaced as a flaky test after the laptop's clock drifted. On
+Vercel + Neon the two are different machines. A test fakes the app clock to the year 2000 and
+checks every timestamp column is still database time; restoring the old Prisma defaults makes it
+fail on exactly the Prisma-written rows.
+
+`InventoryLedger.sequence` (`BIGSERIAL`, unique) records write order. With a single clock, rows
+written in one transaction share the same `now()`, so time cannot order them; the sequence can.
+(Concurrent transactions may commit in a different order than they drew sequence numbers; within
+one concert the concert lock serializes writers, so per-concert order is exact.)
+
 ## Inventory model
 
 `Concert.availableTickets` is a counter kept in the concert row. It is changed only inside
