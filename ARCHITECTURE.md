@@ -105,8 +105,8 @@ and deadlocks between them cannot occur. Different concerts never block each oth
 `SERIALIZABLE` was considered and rejected: the row lock already serializes the writers that
 matter, and serializable would add retry handling for no extra safety.
 
-**Implemented so far:** hold creation, hold expiry (lazy and sweeper), idempotent confirmation
-and organizer capacity changes. Cancellation follows in the next milestone.
+**Implemented:** hold creation, hold expiry (lazy and sweeper), idempotent confirmation,
+organizer capacity changes, and cancellation of holds, bookings and concerts.
 
 ### What each part actually guarantees
 
@@ -305,10 +305,66 @@ requests run leaves no active hold behind.
 The deadlock row is the same lesson as the unlocked sweeper: the concert lock is what gives every
 writer one lock order.
 
-## Reconciliation (design)
+## Reconciliation (implemented)
 
-A reconciliation service runs the two invariants above per concert and reports any concert where
-they do not hold. It reports; it never silently "fixes" data.
+`src/server/services/reconciliation.ts` checks the database against the invariants and **reports**
+every discrepancy. It never repairs anything: a mismatch means a bug or a manual edit, and a human
+has to decide what is true.
+
+Per concert:
+
+| Code                 | Check                                                             |
+| -------------------- | ----------------------------------------------------------------- |
+| `OVERSOLD`           | active hold qty + confirmed booking qty ≤ capacity                |
+| `AVAILABLE_MISMATCH` | `availableTickets = capacity − active holds − confirmed bookings` |
+| `LEDGER_MISMATCH`    | `availableTickets = capacity + SUM(ledger.quantity)`              |
+
+Per item (reported with its id, at most 100 per run):
+
+- `HOLD_INCONSISTENT`: a hold lacks exactly one `HOLD_CREATED` row of `−quantity`; or its
+  `HOLD_EXPIRED` / `HOLD_CANCELLED` rows do not match its status (one release row if expired or
+  cancelled, none otherwise); or it is `CONFIRMED` without a booking, or has a booking without
+  being `CONFIRMED`.
+- `BOOKING_INCONSISTENT`: a booking lacks exactly one `BOOKING_CONFIRMED` row; its
+  `BOOKING_CANCELLED` row (of `+quantity`) does not match its status; or its hold is not
+  `CONFIRMED`.
+
+An overdue hold that nothing has released yet is still `ACTIVE` with no release row, which is
+consistent: it is not reported.
+
+**Consistent under live traffic.** Each invariant is computed inside one SQL statement, and
+PostgreSQL runs a statement on one snapshot, so a transaction committing mid-check cannot produce
+a false alarm. Reads take no locks, so reconciling never blocks bookings. This was tested by
+running 30 reconciliations at the same time as 35 mixed writes (holds, cancels, confirms) and 5
+sweepers: no reconciliation reported anything.
+
+| Mutation                                                               | Result                                                                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Counts computed in separate queries (concert, holds, bookings, ledger) | false `AVAILABLE_MISMATCH` / `LEDGER_MISMATCH` under load, 3 of 3 runs                       |
+| Item-level checks removed                                              | 6 tamper tests fail (a hold cancelled without its ledger row goes unnoticed, and so on)      |
+| (Tried) wrapping both queries in one REPEATABLE READ transaction       | not needed: no test could tell the difference, because the two queries never compare figures |
+
+Tamper tests change data behind the services' back (edit `availableTickets`; cancel a hold or a
+booking without releasing tickets; insert a stray ledger row; flip a booked hold back to
+`ACTIVE`; revive an expired hold). Each must be reported with exactly the expected codes, and a
+healthy concert next to it must not be.
+
+Access:
+
+- `GET /api/concerts/{id}/reconciliation`: the owning organizer (403 for others).
+- `GET /api/internal/reconcile`: every concert, for operators and monitoring, behind the same
+  `CRON_SECRET` bearer check as the sweeper (now shared in `requireCronSecret`). It returns only
+  the failing concerts.
+
+## Organizer views (implemented)
+
+- `GET /api/concerts/{id}/holds`: holds reserving tickets right now (`ACTIVE` and not yet
+  overdue by the database clock), soonest-expiring first.
+- `GET /api/concerts/{id}/bookings`: every booking, confirmed and cancelled, newest first.
+
+Owning organizer only (401 anonymous, 403 for users and other organizers, 404 for an unknown
+concert). Buyers are shown by id and name; their email is not exposed. The lists are not paged
+yet; that is fine at current capacities and is noted in the code.
 
 ## Testing
 
@@ -336,7 +392,11 @@ a few idle minutes occasionally leaves a few connections that never finish openi
 ("timeout exceeded when trying to connect"). It could not be reproduced on demand with plain `pg`
 or Prisma, and correctness held when it occurred (still exactly one hold). The app sets a 10 s
 connect timeout so such a request fails instead of hanging; the race tests open their pool
-connections first (`warmPool`) so they measure lock contention, not connection setup.
+connections first (`warmPool`) so they measure lock contention, not connection setup. It still
+recurs, about once every few full runs: in the cancellation and reconciliation milestones it hit
+the first concurrency test of a run 4 times, always as this connect timeout, never as a wrong
+result, and the immediate rerun passed each time. 300 raw `pg` connections (30 at once) all
+opened within 0.6 s when probed right after, so the root cause is still unknown.
 
 The development laptop also enters Windows Modern Standby when idle, which suspends Docker and
 Node mid-run: one full-suite run stalled for 46 minutes with no database activity, and the power
@@ -413,7 +473,8 @@ Credentials provider, configured in `src/auth.ts`; its endpoints live under `/ap
 `GET /api/me` returns the logged-in user and is the first protected route.
 
 Organizers modify only their own concerts (enforced in `updateConcert`, inside the locked
-transaction).
+transaction), and see holds, bookings and reconciliation only for their own concerts
+(`requireOwnConcert`).
 
 Users see only their own holds (`getHold`); a hold is always created for the session user, and
 a `userId` sent in the body is ignored.

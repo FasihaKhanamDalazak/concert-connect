@@ -172,3 +172,41 @@ export async function updateConcert(
     });
   }, INVENTORY_TX_OPTIONS);
 }
+
+/** Organizer-only views: 404 if the concert does not exist, 403 if it is someone else's. */
+export async function requireOwnConcert(id: string, organizerId: string) {
+  if (!isUuid(id)) throw notFound("Concert not found");
+  const concert = await getDb().concert.findUnique({
+    where: { id },
+    select: { organizerId: true },
+  });
+  if (!concert) throw notFound("Concert not found");
+  if (concert.organizerId !== organizerId) throw forbidden("You can only view your own concerts");
+}
+
+// Buyers are shown by id and name only; organizers do not need their email.
+const buyer = { select: { id: true, name: true } } as const;
+
+/**
+ * Holds currently reserving tickets (database clock: overdue holds are already free).
+ * shortcut: unpaged, fine for capacities in the thousands; add cursor paging for larger concerts.
+ */
+export async function listActiveHolds(concertId: string, organizerId: string) {
+  await requireOwnConcert(concertId, organizerId);
+  const [{ now }] = await getDb().$queryRaw<{ now: Date }[]>`SELECT now()`;
+  return getDb().hold.findMany({
+    where: { concertId, status: "ACTIVE", expiresAt: { gt: now } },
+    orderBy: { expiresAt: "asc" },
+    select: { id: true, quantity: true, expiresAt: true, createdAt: true, user: buyer },
+  });
+}
+
+/** Every booking for the concert, confirmed and cancelled, newest first. shortcut: unpaged, as above. */
+export async function listConcertBookings(concertId: string, organizerId: string) {
+  await requireOwnConcert(concertId, organizerId);
+  return getDb().booking.findMany({
+    where: { concertId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, quantity: true, status: true, createdAt: true, user: buyer },
+  });
+}

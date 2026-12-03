@@ -66,15 +66,15 @@ the suite refuses to start unless the database name ends in `_test`. Override th
 
 ## Environment variables
 
-| Variable                | Required | Description                                                                             |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes      | PostgreSQL connection string (pooled on Neon)                                           |
-| `DIRECT_URL`            | no       | Direct (non-pooled) URL for migrations                                                  |
-| `AUTH_SECRET`           | yes      | Session signing secret, at least 32 characters                                          |
-| `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`                                                     |
-| `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`                                                    |
-| `CRON_SECRET`           | no       | Bearer secret for `/api/internal/expire-holds` (min 16 chars). Unset = sweeper disabled |
-| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10`                                       |
+| Variable                | Required | Description                                                                                   |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes      | PostgreSQL connection string (pooled on Neon)                                                 |
+| `DIRECT_URL`            | no       | Direct (non-pooled) URL for migrations                                                        |
+| `AUTH_SECRET`           | yes      | Session signing secret, at least 32 characters                                                |
+| `HOLD_DURATION_MINUTES` | no       | How long a hold lasts. Default `10`                                                           |
+| `MAX_TICKETS_PER_HOLD`  | no       | Max tickets in one hold. Default `6`                                                          |
+| `CRON_SECRET`           | no       | Bearer secret for `/api/internal/*` (sweeper, reconcile; min 16 chars). Unset = both disabled |
+| `DATABASE_POOL_MAX`     | no       | Max DB connections per app instance. Default `10`                                             |
 
 Variables are validated at first use by `src/server/env.ts`.
 
@@ -105,6 +105,9 @@ Implemented so far (interactive Swagger docs arrive in a later milestone):
 | PATCH     | `/api/concerts/{id}`                                   | owning organizer                      |
 | GET       | `/api/concerts/{id}/availability`                      | public                                |
 | POST      | `/api/concerts/{id}/holds`                             | logged in                             |
+| GET       | `/api/concerts/{id}/holds`                             | owning organizer                      |
+| GET       | `/api/concerts/{id}/bookings`                          | owning organizer                      |
+| GET       | `/api/concerts/{id}/reconciliation`                    | owning organizer                      |
 | GET       | `/api/holds/{id}`                                      | hold owner                            |
 | POST      | `/api/holds/{id}/confirm` (header `Idempotency-Key`)   | hold owner                            |
 | POST      | `/api/holds/{id}/cancel`                               | hold owner                            |
@@ -112,6 +115,7 @@ Implemented so far (interactive Swagger docs arrive in a later milestone):
 | GET       | `/api/bookings/{id}`                                   | booking owner                         |
 | POST      | `/api/bookings/{id}/cancel`                            | booking owner                         |
 | GET, POST | `/api/internal/expire-holds`                           | `Authorization: Bearer <CRON_SECRET>` |
+| GET       | `/api/internal/reconcile`                              | `Authorization: Bearer <CRON_SECRET>` |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
 

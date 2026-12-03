@@ -5,37 +5,37 @@ it personally.
 
 Legend: ✅ done · ⏳ pending
 
-| #   | Commit (suggested message)                                          | Tests / checks                                                                                                            | Committed |
-| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------- |
-| 1   | chore: initialize Next.js app with strict TypeScript                | build, lint, typecheck                                                                                                    | ✅        |
-| 2   | chore: add Prettier and lint/format scripts                         | lint, typecheck, format:check                                                                                             | ✅        |
-| 3   | chore: add Zod-validated environment configuration                  | lint, typecheck, manual valid/invalid run                                                                                 | ✅        |
-| 4   | feat: add typed application errors and route helpers                | lint, typecheck, manual status-code run                                                                                   | ✅        |
-| 5   | docs: add README and MILESTONES                                     | format:check                                                                                                              | ✅        |
-| 6   | feat: configure PostgreSQL and Prisma                               | generate, DB connection via app client                                                                                    | ✅        |
-| 7   | feat: add Prisma schema, client and User model                      | migration applied, 5 constraint checks in psql                                                                            | ✅        |
-| 8   | feat: add Concert model with inventory check constraints            | migration applied, 8 constraint checks in psql                                                                            | ✅        |
-| 9   | feat: add Hold model with partial expiry index                      | migration applied, no drift, 7 checks in psql                                                                             | ✅        |
-| 10  | feat: add Booking model with one-booking-per-hold constraint        | migration applied, no drift, 6 checks in psql                                                                             | ✅        |
-| 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql                                                          | ✅        |
-| 12  | test: add Vitest integration harness on real PostgreSQL             | 17 tests pass (npm test); _test guard verified                                                                            | ✅        |
-| 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected                                                                   | ✅        |
-| 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check                                                                       | ✅        |
-| 15  | feat: concert management APIs                                       | 68 tests pass; lock mutation check fails as expected; live check                                                          | ✅        |
-| 16  | feat: transactional ticket holds with row-level locking             | 80 tests pass (twice); naive-engine mutation oversells 30x and is caught; live 50-request HTTP race: 1 × 201              | ✅        |
-| 17  | feat: hold expiration with lazy expiry and a sweeper                | 90 tests pass (full suite twice, clean); naive-expiry and unlocked-sweeper mutations caught; live sweeper over HTTP       | ✅        |
-| 18  | feat: idempotent booking confirmation                               | 105 tests pass; confirm-vs-expiry race splits both ways and never both; 3 mutations caught                                | ✅        |
-| 19  | feat: hold and booking cancellation                                 | 124 tests pass (full suite twice); cancel races release exactly once; 3 mutations caught (one deadlocks); live HTTP check | ⏳        |
+| #   | Commit (suggested message)                                          | Tests / checks                                                                                                                                      | Committed |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1   | chore: initialize Next.js app with strict TypeScript                | build, lint, typecheck                                                                                                                              | ✅        |
+| 2   | chore: add Prettier and lint/format scripts                         | lint, typecheck, format:check                                                                                                                       | ✅        |
+| 3   | chore: add Zod-validated environment configuration                  | lint, typecheck, manual valid/invalid run                                                                                                           | ✅        |
+| 4   | feat: add typed application errors and route helpers                | lint, typecheck, manual status-code run                                                                                                             | ✅        |
+| 5   | docs: add README and MILESTONES                                     | format:check                                                                                                                                        | ✅        |
+| 6   | feat: configure PostgreSQL and Prisma                               | generate, DB connection via app client                                                                                                              | ✅        |
+| 7   | feat: add Prisma schema, client and User model                      | migration applied, 5 constraint checks in psql                                                                                                      | ✅        |
+| 8   | feat: add Concert model with inventory check constraints            | migration applied, 8 constraint checks in psql                                                                                                      | ✅        |
+| 9   | feat: add Hold model with partial expiry index                      | migration applied, no drift, 7 checks in psql                                                                                                       | ✅        |
+| 10  | feat: add Booking model with one-booking-per-hold constraint        | migration applied, no drift, 6 checks in psql                                                                                                       | ✅        |
+| 11  | feat: complete schema with idempotency records and inventory ledger | migration applied, no drift, 10 checks + ledger scenario in psql                                                                                    | ✅        |
+| 12  | test: add Vitest integration harness on real PostgreSQL             | 17 tests pass (npm test); _test guard verified                                                                                                      | ✅        |
+| 13  | feat: user registration with password hashing and rate limiting     | 30 tests pass; limiter mutation check fails as expected                                                                                             | ✅        |
+| 14  | feat: Auth.js login, sessions and role guards                       | 45 tests pass (twice); live login/CSRF/cookie check                                                                                                 | ✅        |
+| 15  | feat: concert management APIs                                       | 68 tests pass; lock mutation check fails as expected; live check                                                                                    | ✅        |
+| 16  | feat: transactional ticket holds with row-level locking             | 80 tests pass (twice); naive-engine mutation oversells 30x and is caught; live 50-request HTTP race: 1 × 201                                        | ✅        |
+| 17  | feat: hold expiration with lazy expiry and a sweeper                | 90 tests pass (full suite twice, clean); naive-expiry and unlocked-sweeper mutations caught; live sweeper over HTTP                                 | ✅        |
+| 18  | feat: idempotent booking confirmation                               | 105 tests pass; confirm-vs-expiry race splits both ways and never both; 3 mutations caught                                                          | ✅        |
+| 19  | feat: hold and booking cancellation                                 | 124 tests pass (full suite twice); cancel races release exactly once; 3 mutations caught (one deadlocks); live HTTP check                           | ✅        |
+| 20  | feat: inventory reconciliation and organizer views                  | 141 tests pass (full suite twice in a row); 6 tamper cases detected; no false alarm under 30 concurrent reconciles; naive-count mutation caught 3/3 | ⏳        |
 
 ## Planned (not started)
 
-| #     | Commit                                             | Delivers                                                                                                      |
-| ----- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 20    | feat: inventory reconciliation and organizer views | diagnostic queries, organizer holds/bookings, tests                                                           |
-| 21    | docs: OpenAPI 3.1 spec and Swagger UI              | /api/docs and /api/openapi.json with working cookie auth                                                      |
-| 22    | chore: production readiness                        | health endpoint, Neon config, error handling                                                                  |
-| 23–29 | frontend                                           | foundation, auth, discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
-| 30    | deployment                                         | Vercel + Neon, verified live                                                                                  |
+| #     | Commit                                | Delivers                                                                                                      |
+| ----- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 21    | docs: OpenAPI 3.1 spec and Swagger UI | /api/docs and /api/openapi.json with working cookie auth                                                      |
+| 22    | chore: production readiness           | health endpoint, Neon config, error handling                                                                  |
+| 23–29 | frontend                              | foundation, auth, discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
+| 30    | deployment                            | Vercel + Neon, verified live                                                                                  |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.
