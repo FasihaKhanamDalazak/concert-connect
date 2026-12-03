@@ -9,7 +9,8 @@ const MAX_CAPACITY = 100_000;
 const future = z.iso
   .datetime({ offset: true })
   .transform((s) => new Date(s))
-  .refine((d) => d.getTime() > Date.now(), "Must be in the future");
+  .refine((d) => d.getTime() > Date.now(), "Must be in the future")
+  .describe("ISO 8601 date-time with offset; must be in the future");
 
 const fields = {
   title: z.string().trim().min(1).max(200),
@@ -21,7 +22,8 @@ const fields = {
   imageUrl: z
     .url({ protocol: /^https$/ })
     .max(2000)
-    .nullable(),
+    .nullable()
+    .describe("https URL only"),
   capacity: z.number().int().min(1).max(MAX_CAPACITY),
 };
 

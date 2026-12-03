@@ -366,6 +366,39 @@ Owning organizer only (401 anonymous, 403 for users and other organizers, 404 fo
 concert). Buyers are shown by id and name; their email is not exposed. The lists are not paged
 yet; that is fine at current capacities and is noted in the code.
 
+## API documentation (implemented)
+
+`GET /api/openapi.json` serves an OpenAPI 3.1 document built from code (`src/server/openapi/`);
+`GET /api/docs` serves Swagger UI from our own origin (`swagger-ui-dist`, pinned; no CDN, no
+third-party script). The asset route serves only an allowlist of two files.
+
+How the spec is kept honest:
+
+- **Request bodies and query parameters** are generated from the Zod validators the routes
+  actually use (`z.toJSONSchema`, input side). Rules JSON Schema cannot express (start time in the
+  future, password ≤ 72 bytes, https-only image URL) are described on the validators themselves.
+- **Response schemas** are strict Zod schemas converted to `components.schemas`.
+  `tests/integration/openapi.test.ts` runs a full user and organizer journey through the real
+  route handlers and validates every response against the schema documented for its status;
+  errors must be a documented status (or a listed 409 code) and match the `Error` schema. A final
+  test fails if any documented success response was never exercised.
+- **Coverage**: the test scans every `route.ts` and its exported methods and requires the
+  documented operations to match exactly.
+- **Examples** are validated against their schemas.
+- The 409 error codes come from `ERROR_CODES` in `errors.ts`, the same list the server uses.
+
+Mutation checks: adding an undocumented route, leaking the buyer's email into an organizer view
+(strict schemas), removing a 409 code from an operation, and skipping the replay call each fail
+the tests.
+
+**Swagger UI and the session cookie.** Login is Auth.js credentials, so the session is an
+httpOnly cookie that Swagger UI cannot set or read. Instead, the Auth.js endpoints are documented
+(`GET /api/auth/csrf`, `POST /api/auth/callback/credentials`, `/api/auth/session`,
+`/api/auth/signout`). Calling them from the Swagger page is a same-origin request, so the browser
+stores the cookie and sends it with every later "Try it out". The `X-Auth-Return-Redirect: 1`
+header makes Auth.js answer with JSON (`{ url }`) instead of a redirect. The `sessionCookie`
+security scheme is documentary: there is nothing to paste.
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

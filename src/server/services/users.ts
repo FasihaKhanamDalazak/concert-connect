@@ -13,7 +13,8 @@ export const RegisterInput = z.object({
   password: z
     .string()
     .min(8)
-    .refine((p) => Buffer.byteLength(p, "utf8") <= 72, "Password must be at most 72 bytes"),
+    .refine((p) => Buffer.byteLength(p, "utf8") <= 72, "Password must be at most 72 bytes")
+    .describe("8 characters to 72 bytes (UTF-8)"),
   role: z.enum(["USER", "ORGANIZER"]).default("USER"),
 });
 

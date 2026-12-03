@@ -92,7 +92,22 @@ Variables are validated at first use by `src/server/env.ts`.
 
 ## API
 
-Implemented so far (interactive Swagger docs arrive in a later milestone):
+Interactive docs: run the app and open **`/api/docs`** (Swagger UI); the raw spec is
+`/api/openapi.json` (OpenAPI 3.1).
+
+To try protected endpoints from Swagger UI:
+
+1. `POST /api/auth/register` (add `"role": "ORGANIZER"` to manage concerts).
+2. `GET /api/auth/csrf` and copy the `csrfToken`.
+3. `POST /api/auth/callback/credentials` with that token, your email and password and header `X-Auth-Return-Redirect` set to `1`. The browser stores the httpOnly session cookie and
+   sends it on every later call from the page. A failed login is also `200`, with
+   `error=CredentialsSignin` in the returned `url`.
+4. `GET /api/me` confirms who you are.
+
+For `POST /api/holds/{id}/confirm`, put any new UUID in the `Idempotency-Key` header; sending
+the same key again returns the same booking (`200`, `Idempotent-Replayed: true`).
+
+Endpoints:
 
 | Method    | Path                                                   | Access                                |
 | --------- | ------------------------------------------------------ | ------------------------------------- |
@@ -116,6 +131,7 @@ Implemented so far (interactive Swagger docs arrive in a later milestone):
 | POST      | `/api/bookings/{id}/cancel`                            | booking owner                         |
 | GET, POST | `/api/internal/expire-holds`                           | `Authorization: Bearer <CRON_SECRET>` |
 | GET       | `/api/internal/reconcile`                              | `Authorization: Bearer <CRON_SECRET>` |
+| GET       | `/api/docs`, `/api/openapi.json`                       | public                                |
 
 Errors always have the shape `{ "error": { "code", "message", "details?" } }`.
 
