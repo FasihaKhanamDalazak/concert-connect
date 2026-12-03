@@ -493,6 +493,16 @@ venue signage) for artist names and headings, Hanken Grotesk for text. Upcoming 
 as a running bill (date, who, where, tickets left) rather than a card grid. Dates show in the
 viewer's time zone (venues have no stored zone yet).
 
+**Accounts.** `/register` posts to `/api/auth/register`, then logs straight in; `/login` and
+the header nav use `next-auth/react`, which talks to the same `/api/auth/*` endpoints Swagger UI
+uses (CSRF token, httpOnly session cookie). The nav reads the session in the browser through
+`SessionProvider` (`/api/auth/session`) rather than importing `auth()`, keeping the split above.
+`pages.signIn` points Auth.js at `/login`. A `?next=` return path is accepted only as a same-site
+path (`src/lib/next-path.ts`), so the login page cannot be used as an open redirect. The login
+page cannot say _why_ a login failed: the server deliberately answers the same for a wrong email,
+a wrong password and a rate-limited attempt. With Cache Components on, both pages prerender
+their heading and stream the per-request form (the `?next=` read sits inside `<Suspense>`).
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

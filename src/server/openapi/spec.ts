@@ -601,7 +601,7 @@ const authJsPaths = {
                 success: { value: { url: "http://localhost:3000/" } },
                 failure: {
                   value: {
-                    url: "http://localhost:3000/api/auth/signin?error=CredentialsSignin&code=credentials",
+                    url: "http://localhost:3000/login?error=CredentialsSignin&code=credentials",
                   },
                 },
               },

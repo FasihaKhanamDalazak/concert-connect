@@ -30,14 +30,15 @@ Legend: ✅ done · ⏳ pending
 | 21  | docs: OpenAPI 3.1 spec and Swagger UI                               | 148/148 in 1 of 5 full runs (others: DB connection stalls + 1 pre-existing clock bug); spec vs routes, examples and real responses checked; 4 mutations caught; live login + journey over HTTP | ✅        |
 | 22  | fix: take every timestamp from the database clock                   | 152/152 (1 of 2 full runs; the other hit the DB connection stall); app clock faked to 2000 → all timestamps still DB time; 2 mutations caught                                                  | ✅        |
 | 23  | chore: production readiness                                         | production tests 8/8 in 5 consecutive runs; 6 mutations/gaps caught; live outage → 503 on every DB route; full suite 159/159 once, later runs hit standby/DB connection stalls                 | ✅        |
-| 24  | feat(web): frontend foundation and design system                    | api client + boundary tests; server-only mutation breaks the build; build clean; live: page, assets and seeded API data served; rendered UI not yet reviewed in a browser                      | ⏳        |
+| 24  | feat(web): frontend foundation and design system                    | api client + boundary tests; server-only mutation breaks the build; build clean; live: page, assets and seeded API data served; rendered UI not yet reviewed in a browser                      | ✅        |
+| 25  | feat(web): registration, login and session-aware navigation         | open-redirect guard 10 unit tests (mutation caught); login/register/openapi integration 24/24; typecheck, lint, clean build; live: register, duplicate, validation, bad/good login, session    | ⏳        |
 
 ## Planned (not started)
 
-| #     | Commit     | Delivers                                                                                          |
-| ----- | ---------- | ------------------------------------------------------------------------------------------------- |
-| 25–30 | frontend   | auth, discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
-| 31    | deployment | Vercel + Neon, verified live                                                                      |
+| #     | Commit     | Delivers                                                                                    |
+| ----- | ---------- | ------------------------------------------------------------------------------------------- |
+| 26–30 | frontend   | discovery/details, reservation + countdown, my tickets, organizer dashboard, Playwright e2e |
+| 31    | deployment | Vercel + Neon, verified live                                                                |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.

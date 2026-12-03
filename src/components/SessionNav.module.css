@@ -1,0 +1,47 @@
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 2.5rem;
+  font-size: var(--step--1);
+}
+
+.cta {
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--indigo);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: var(--indigo-hover);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-muted);
+}
+
+.role {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.out {
+  padding: 0;
+  font: inherit;
+  color: var(--violet);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

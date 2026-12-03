@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { SessionProvider } from "next-auth/react";
+import { SessionNav } from "@/components/SessionNav";
 import styles from "./layout.module.css";
 
 export default function WebLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
+    // The session is read in the browser from /api/auth/session, like every other API call.
+    <SessionProvider>
       <a href="#main" className={styles.skip}>
         Skip to content
       </a>
@@ -11,6 +14,7 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className={styles.wordmark}>
           SlotSync
         </Link>
+        <SessionNav />
       </header>
       <main id="main" className={styles.main}>
         {children}
@@ -21,6 +25,6 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/api/docs">API documentation</a>
       </footer>
-    </>
+    </SessionProvider>
   );
 }

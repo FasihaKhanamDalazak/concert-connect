@@ -14,6 +14,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // Credentials login requires JWT sessions (stored in an httpOnly, signed cookie).
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   trustHost: true,
+  // Auth.js redirects (e.g. a failed non-JS login) land on our page, not its built-in one.
+  pages: { signIn: "/login" },
   providers: [
     Credentials({
       credentials: { email: { type: "email" }, password: { type: "password" } },
