@@ -19,11 +19,16 @@ const fields = {
   venueName: z.string().trim().min(1).max(200),
   city: z.string().trim().min(1).max(100),
   startsAt: future,
+  // An https URL, or one of the app's own pictures under /images (organizers cannot upload files).
   imageUrl: z
-    .url({ protocol: /^https$/ })
-    .max(2000)
+    .union([
+      z.url({ protocol: /^https$/ }).max(2000),
+      z.string().regex(/^\/images\/[\w-]+\.(?:jpe?g|png|webp)$/),
+    ])
     .nullable()
-    .describe("https URL only"),
+    .describe(
+      "An https URL, or a path to one of the app's own images such as /images/show-jazz.webp",
+    ),
   capacity: z.number().int().min(1).max(MAX_CAPACITY),
 };
 

@@ -80,12 +80,21 @@ describe("POST /api/concerts", () => {
     ["zero capacity", { capacity: 0 }],
     ["a fractional capacity", { capacity: 2.5 }],
     ["a non-https image URL", { imageUrl: "http://example.com/a.jpg" }],
+    ["an image path outside /images", { imageUrl: "/api/me" }],
+    ["an image path that climbs out of /images", { imageUrl: "/images/../a.jpg" }],
     ["a blank title", { title: "  " }],
     ["creating a concert already cancelled", { status: "CANCELLED" }],
   ])("rejects %s with 422", async (_label, override) => {
     loginAs(organizer);
     const res = await create(send("POST", { ...validBody, ...override }));
     expect(res.status).toBe(422);
+  });
+
+  it("accepts a path to one of the app's own images", async () => {
+    loginAs(organizer);
+    const res = await create(send("POST", { ...validBody, imageUrl: "/images/show-jazz.webp" }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).concert.imageUrl).toBe("/images/show-jazz.webp");
   });
 
   it("ignores organizerId and availableTickets sent by the client", async () => {
