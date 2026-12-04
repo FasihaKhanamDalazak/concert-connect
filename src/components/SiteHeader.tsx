@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useSessionAfterHydration } from "./use-session-after-hydration";
 import { Wordmark } from "./Wordmark";
 import styles from "./SiteHeader.module.css";
 
 export function SiteHeader() {
-  const { data: session, status } = useSession();
+  const { data: session, status } = useSessionAfterHydration();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -64,14 +65,19 @@ export function SiteHeader() {
         <nav id="site-menu" aria-label="Main" className={styles.menu}>
           <ul className={styles.links}>
             <li>
+              <Link href="/" aria-current={current("/")}>
+                Home
+              </Link>
+            </li>
+            <li>
               <Link href="/concerts" aria-current={current("/concerts")}>
                 Concerts
               </Link>
             </li>
             {session && (
               <li>
-                <Link href="/my-tickets" aria-current={current("/my-tickets")}>
-                  My tickets
+                <Link href="/my-bookings" aria-current={current("/my-bookings")}>
+                  My bookings
                 </Link>
               </li>
             )}
@@ -102,7 +108,7 @@ export function SiteHeader() {
               </>
             ) : (
               <>
-                <Link href={`/login${next}`} className={styles.ghost}>
+                <Link href={`/login${next}`} className={styles.plain}>
                   Log in
                 </Link>
                 <Link href={`/register${next}`} className={styles.cta}>

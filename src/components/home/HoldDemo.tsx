@@ -7,11 +7,11 @@ import styles from "./HoldDemo.module.css";
 const STEPS = [
   {
     title: "Pick your tickets",
-    text: "Choose up to six. They come off sale the moment you ask, so the count you see is real.",
+    text: "Choose how many you need. They come off sale the moment you ask, so the count you see is real.",
   },
   {
-    title: "They are held for you",
-    text: "For ten minutes no one else can buy them, however many people are trying at once.",
+    title: "They're saved for you",
+    text: "For two minutes no one else can buy them, however many people are trying at once.",
   },
   {
     title: "Confirm, or let them go",
@@ -20,7 +20,7 @@ const STEPS = [
 ];
 
 const PHASE_MS = 4000;
-const HOLD_SECONDS = 600;
+const HOLD_SECONDS = 120;
 
 export function HoldDemo() {
   const [phase, setPhase] = useState(0);
@@ -48,12 +48,12 @@ export function HoldDemo() {
   const left = HOLD_SECONDS - (elapsed % HOLD_SECONDS);
 
   return (
-    <section id="holds" className={styles.section} aria-labelledby="holds-title">
+    <section id="how-it-works" className={styles.section} aria-labelledby="holds-title">
       <div className={styles.wrap}>
         <div className={styles.copy}>
-          <p className={styles.kicker}>How a hold works</p>
+          <p className={styles.kicker}>How it works</p>
           <h2 id="holds-title" className={styles.title}>
-            Ten minutes that are <em>yours</em>
+            Two minutes that are <em>yours</em>
           </h2>
           <ol className={styles.steps}>
             {STEPS.map((step, i) => (
@@ -95,7 +95,7 @@ export function HoldDemo() {
         <div
           className={styles.device}
           role="img"
-          aria-label={`Example hold screen: ${STEPS[phase].title}`}
+          aria-label={`Example booking screen: ${STEPS[phase].title}`}
         >
           <div className={styles.screen} aria-hidden="true">
             <div className={styles.show}>

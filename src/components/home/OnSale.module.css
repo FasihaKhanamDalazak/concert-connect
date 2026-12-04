@@ -21,7 +21,7 @@
 .kicker {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .title {
@@ -44,7 +44,7 @@
   font-weight: 400;
   font-stretch: normal;
   text-transform: none;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .all {
@@ -59,7 +59,7 @@
 }
 
 .all:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 
 .all :global(.arrow) {
@@ -152,7 +152,7 @@
   line-height: 0.95;
   text-align: center;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .date {
@@ -195,8 +195,8 @@
 }
 
 .card[data-tone="low"] .status {
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .card[data-tone="out"] .status {
@@ -243,7 +243,7 @@
 .bar span {
   display: block;
   height: 100%;
-  background: var(--gold);
+  background: var(--accent);
   transform-origin: left;
 }
 
@@ -275,7 +275,7 @@
   min-height: 44px;
   padding: 0 1.25rem;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font-weight: 600;

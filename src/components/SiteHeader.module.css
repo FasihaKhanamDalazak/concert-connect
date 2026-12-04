@@ -5,12 +5,13 @@
   transition:
     background-color 0.35s var(--ease-out),
     border-color 0.35s var(--ease-out);
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--line);
+  /* No backdrop-filter: it would make the fixed phone menu position inside the header. */
+  background: rgb(255 255 255 / 0.97);
 }
 
 .header[data-scrolled="true"] {
-  background: rgb(11 10 9 / 0.94);
-  border-bottom-color: var(--line);
+  background: rgb(255 255 255 / 0.96);
 }
 
 .bar {
@@ -34,7 +35,8 @@
 .menu {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  /* Links and Log in already carry 0.85rem side padding, so a small gap is enough. */
+  gap: 0.75rem;
 }
 
 .links {
@@ -65,7 +67,7 @@
   right: 0.85rem;
   bottom: 0.6rem;
   height: 1.5px;
-  background: var(--gold);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.35s var(--ease-out);
@@ -103,7 +105,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   font-size: 0.75rem;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .ghost,
@@ -113,7 +115,7 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
@@ -131,18 +133,35 @@
   color: var(--text);
 }
 
+/* Log in reads like the other nav links, so Sign up is the bar's only button. */
+.plain {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.plain:hover {
+  color: var(--text);
+}
+
 .ghost:hover {
   border-color: var(--text);
 }
 
 .cta {
   border: 0;
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .cta:hover {
-  background: var(--gold-hover);
+  background: var(--accent-hover);
   transform: translateY(-1px);
 }
 
@@ -155,7 +174,7 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .toggle {
     display: inline-flex;
     align-items: center;
@@ -253,9 +272,17 @@
   }
 
   .account .ghost,
+  .account .plain,
   .account .cta {
     flex: 1;
     min-height: 3.25rem;
+  }
+
+  .account .plain {
+    justify-content: center;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
   }
 
   .who {

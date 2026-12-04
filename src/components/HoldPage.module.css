@@ -1,0 +1,202 @@
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: calc(4.5rem + clamp(2rem, 5vw, 4rem)) var(--edge) clamp(4rem, 8vw, 6rem);
+}
+
+.skeleton {
+  height: 32rem;
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  animation: rise 0.7s var(--ease-out) both;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: pop 0.6s 0.1s var(--ease-out) both;
+}
+
+/* ---- countdown ---- */
+
+.timer {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 1.5rem 1.6rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 0.4s;
+}
+
+.timerLabel {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.clock {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: clamp(3.5rem, 10vw, 5.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.drain {
+  height: 4px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.drain span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.timer[data-urgent="true"] {
+  border-color: rgb(255 90 60 / 0.6);
+}
+
+.timer[data-urgent="true"] .clock {
+  color: var(--danger);
+}
+
+.timer[data-urgent="true"] .drain span {
+  background: var(--live);
+}
+
+/* ---- the ticket ---- */
+
+.stub {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.stubPhoto {
+  position: relative;
+  background: var(--surface-2);
+}
+
+.stubImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stubPoster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3rem;
+  color: var(--accent);
+}
+
+.stubInfo {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  padding: 1.1rem 1.25rem;
+  min-width: 0;
+}
+
+.stubArtist {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.stubMeta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* A perforated edge between the ticket and its stub. */
+.stubSide {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  min-width: 8rem;
+  padding: 1rem 1.25rem;
+  border-left: 2px dashed var(--line-strong);
+  text-align: center;
+}
+
+.stubCount {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 1.35rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.stubRef {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.stubRef strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (max-width: 600px) {
+  .stub {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+
+  .stubSide {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: space-between;
+    border-left: 0;
+    border-top: 2px dashed var(--line-strong);
+    text-align: left;
+  }
+}

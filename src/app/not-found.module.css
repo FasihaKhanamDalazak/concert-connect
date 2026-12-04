@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 1.5rem var(--edge) 4rem;
+}
+
+.brand {
+  justify-self: start;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+}
+
+.body {
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+}

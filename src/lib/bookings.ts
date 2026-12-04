@@ -3,7 +3,7 @@ import type { ApiResponse } from "./api";
 export type MyBooking = ApiResponse<"BookingListResponse">["bookings"][number];
 
 /**
- * Splits bookings for the My tickets page. `nowMs` should be server time (serverNow()), so a
+ * Splits bookings for the My bookings page. `nowMs` should be server time (serverNow()), so a
  * wrong browser clock cannot move a show between upcoming and past.
  */
 export function groupBookings(bookings: MyBooking[], nowMs: number) {

@@ -22,7 +22,7 @@
 .kicker {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .title {
@@ -40,7 +40,7 @@
   font-weight: 400;
   font-stretch: normal;
   text-transform: none;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .steps {
@@ -97,9 +97,9 @@
 }
 
 .step[aria-pressed="true"] .stepNo {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--on-gold);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .stepTitle {
@@ -123,7 +123,7 @@
   right: 0;
   bottom: 0;
   height: 2px;
-  background: var(--gold);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -260,9 +260,9 @@
   place-items: center;
   width: 100%;
   min-height: 3.25rem;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--on-gold);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -289,7 +289,7 @@
 }
 
 .fill {
-  stroke: var(--gold);
+  stroke: var(--accent);
   stroke-linecap: round;
   stroke-dasharray: 327;
   transition: stroke-dashoffset 1s linear;
@@ -312,8 +312,8 @@
   width: 4.5rem;
   height: 4.5rem;
   border-radius: 50%;
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .panel[data-on="true"] .check {
@@ -349,6 +349,11 @@
 }
 
 @media (max-width: 960px) {
+  /* One column: eleven 2rem gaps alone are wider than a small phone. */
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .copy,
   .device {
     grid-column: 1 / -1;

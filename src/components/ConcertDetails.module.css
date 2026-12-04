@@ -1,0 +1,237 @@
+/* ---- banner: the photo runs under the header, the name sits on it ---- */
+
+.banner {
+  /* Dark stage over a photo: light text, a brighter blue. */
+  background: #0a0d1a;
+  --bg: #0a0d1a;
+  --surface: #121628;
+  --surface-2: #1a1f36;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.32);
+  --text: #f7f8fc;
+  --muted: rgb(247 248 252 / 0.8);
+  --faint: rgb(247 248 252 / 0.62);
+  --accent: #5b74ff;
+  --accent-hover: #7a8fff;
+  --on-accent: #ffffff;
+  --danger: #ff8a70;
+  color: var(--text);
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: clamp(26rem, 62svh, 40rem);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.photo,
+.posterBg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: settle 1.4s var(--ease-out) both;
+}
+
+.posterBg {
+  background:
+    radial-gradient(60% 80% at 70% 20%, rgb(35 71 255 / 0.25), transparent 70%), var(--surface);
+}
+
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    var(--bg) 2%,
+    rgb(11 10 9 / 0.55) 45%,
+    rgb(11 10 9 / 0.35) 75%,
+    rgb(11 10 9 / 0.7)
+  );
+}
+
+.bannerInner {
+  width: 100%;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 7rem var(--edge) clamp(1.5rem, 3vw, 2.5rem);
+  animation: rise 0.8s 0.15s var(--ease-out) both;
+}
+
+.bannerSkeleton {
+  height: clamp(26rem, 62svh, 40rem);
+  border-radius: 0;
+}
+
+.artist {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 70%;
+  font-size: clamp(3rem, 8vw, 7rem);
+  line-height: 0.88;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.show {
+  margin-top: 0.6rem;
+  font-family: var(--font-voice);
+  font-style: italic;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+/* ---- body: details on the left, tickets on the right ---- */
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 3vw, 2.5rem) var(--edge) clamp(4rem, 8vw, 6rem);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.facts > div {
+  padding: 1.1rem 1.25rem;
+  background: var(--bg);
+}
+
+.facts dt {
+  color: var(--faint);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+}
+
+.about {
+  margin-top: clamp(2rem, 4vw, 3rem);
+  max-width: 42rem;
+}
+
+.about p {
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+.tickets {
+  position: sticky;
+  top: calc(4.5rem + 1.5rem);
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tickets h2 {
+  margin-bottom: 0;
+}
+
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.left {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 2.25rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.count[data-tone="low"] .left {
+  color: var(--accent);
+}
+
+.count[data-tone="out"] .left {
+  color: var(--muted);
+}
+
+.of {
+  color: var(--muted);
+}
+
+.bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out);
+}
+
+.closed {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.small {
+  color: var(--faint);
+  font-size: 0.82rem;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (max-width: 960px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Tickets first on phones: it is what people came for. */
+  .tickets {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

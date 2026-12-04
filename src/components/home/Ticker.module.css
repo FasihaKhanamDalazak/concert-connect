@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   border-block: 1px solid var(--line);
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
   overflow: hidden;
 }
 
@@ -63,14 +63,14 @@
   place-items: center;
   border: 0;
   border-left: 1px solid rgb(26 17 4 / 0.2);
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
 .pause:hover {
-  background: var(--gold-hover);
+  background: var(--accent-hover);
 }
 
 @keyframes scroll {

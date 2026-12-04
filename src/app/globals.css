@@ -1,20 +1,21 @@
-/* Concert Connect design tokens. A dark venue, warm ivory type, one stage-light accent; the photographs
-   carry the colour. */
+/* Concert Connect design tokens. A bright white page, near-black ink and one electric blue;
+   photo sections stay dark like a stage. */
 :root {
-  --bg: #0b0a09;
-  --surface: #141210;
-  --surface-2: #1d1a17;
-  --line: #2f2a24;
-  --line-strong: #4a4239;
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef0f7;
+  --line: #e0e3ee;
+  --line-strong: #c3c9da;
 
-  --text: #f5efe4;
-  --muted: #b3aa9c;
-  --faint: #8a8174;
+  --text: #0b1020;
+  --muted: #474f68;
+  --faint: #656d86;
 
-  --gold: #ffb43d;
-  --gold-hover: #ffc566;
-  --on-gold: #1a1104;
-  --live: #ff5a3c;
+  --accent: #2347ff;
+  --accent-hover: #1633d9;
+  --on-accent: #ffffff;
+  --live: #e5322d;
+  --danger: #c42b1f;
 
   --font-display: var(--font-sans), "Arial Narrow", system-ui, sans-serif;
   --font-body: var(--font-sans), system-ui, sans-serif;
@@ -22,8 +23,8 @@
 
   --wrap: 82rem;
   --edge: clamp(1.25rem, 4vw, 3rem);
-  --radius: 14px;
-  --radius-sm: 8px;
+  --radius: 18px;
+  --radius-sm: 12px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -73,12 +74,12 @@ button {
 }
 
 ::selection {
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
 }

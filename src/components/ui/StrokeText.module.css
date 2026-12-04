@@ -1,0 +1,20 @@
+.root {
+  display: block;
+  line-height: 0;
+}
+
+.hover {
+  cursor: pointer;
+}
+
+/* Sized in em by the component; never wider than its column. */
+.svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.noSelect {
+  user-select: none;
+}

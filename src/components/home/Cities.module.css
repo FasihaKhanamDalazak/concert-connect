@@ -22,7 +22,7 @@
   margin-bottom: 1.5rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .cities {
@@ -69,7 +69,7 @@
 }
 
 .city[data-active="true"] .index {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .go {
@@ -78,7 +78,7 @@
   gap: 0.5rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--gold);
+  color: var(--accent);
   opacity: 0;
   transform: translateX(-8px);
   transition:
@@ -97,6 +97,20 @@
 
 /* The photo beside the list, cross-fading to the city in focus. */
 .frame {
+  /* Dark stage over a photo: light text, a brighter blue. */
+  --bg: #0a0d1a;
+  --surface: #121628;
+  --surface-2: #1a1f36;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.32);
+  --text: #f7f8fc;
+  --muted: rgb(247 248 252 / 0.8);
+  --faint: rgb(247 248 252 / 0.62);
+  --accent: #5b74ff;
+  --accent-hover: #7a8fff;
+  --on-accent: #ffffff;
+  --danger: #ff8a70;
+  color: var(--text);
   position: relative;
   grid-column: 8 / span 5;
   aspect-ratio: 4 / 5;
@@ -139,6 +153,11 @@
 
 /* Phones and tablets: no side photo; each row carries its own thumbnail. */
 @media (max-width: 900px) {
+  /* One column: eleven 2rem gaps alone are wider than a small phone. */
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .list {
     grid-column: 1 / -1;
   }
@@ -154,7 +173,7 @@
   }
 
   .city .index {
-    color: var(--gold);
+    color: var(--accent);
   }
 
   .thumb {

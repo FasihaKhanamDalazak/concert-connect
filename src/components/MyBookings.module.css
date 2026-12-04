@@ -1,0 +1,179 @@
+.list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeleton {
+  height: 9rem;
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(11rem, auto);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.3s var(--ease-out);
+}
+
+.ticket:hover {
+  border-color: var(--line-strong);
+}
+
+.ticket[data-kind="past"],
+.ticket[data-kind="cancelled"] {
+  background: none;
+}
+
+.ticket[data-kind="cancelled"] .info,
+.ticket[data-kind="cancelled"] .date {
+  opacity: 0.55;
+}
+
+.ticket[data-kind="cancelled"] .artist {
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+}
+
+.date {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1rem 0.5rem;
+  background: var(--text);
+  color: var(--bg);
+  line-height: 1;
+}
+
+.ticket[data-kind="past"] .date,
+.ticket[data-kind="cancelled"] .date {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.day {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 2.25rem;
+}
+
+.month {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.info {
+  display: grid;
+  align-content: center;
+  gap: 0.2rem;
+  padding: 1.1rem 1.4rem;
+  min-width: 0;
+}
+
+.artist {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 1.6rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.artist a {
+  text-decoration: none;
+}
+
+.artist a:hover {
+  color: var(--accent);
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* The stub, behind a perforated edge. */
+.side {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: 1.1rem 1.4rem;
+  border-left: 2px dashed var(--line-strong);
+}
+
+.count {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 1.3rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.ticket[data-kind="cancelled"] .count {
+  color: var(--faint);
+}
+
+.ref {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ref strong {
+  color: var(--text);
+  letter-spacing: 0.06em;
+}
+
+.ask {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 18rem;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.askButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+@media (max-width: 720px) {
+  .ticket {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .side {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 2px dashed var(--line-strong);
+  }
+
+  .day {
+    font-size: 1.8rem;
+  }
+}
+
+/* Holds waiting to be confirmed: lit in gold so they are not missed. */
+.held {
+  margin-bottom: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.ticket[data-kind="held"] {
+  border-color: rgb(35 71 255 / 0.55);
+}
+
+.ticket[data-kind="held"] .ref strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}

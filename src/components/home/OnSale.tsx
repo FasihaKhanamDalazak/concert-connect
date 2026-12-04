@@ -11,7 +11,6 @@ import {
   takenShare,
   ticketsLeft,
 } from "../concert-bits";
-import { Arrow } from "./NextShowTicket";
 import styles from "./OnSale.module.css";
 
 type State =
@@ -99,7 +98,7 @@ export function OnSale() {
   );
 }
 
-function ConcertCard({ concert: c, feature }: { concert: Concert; feature: boolean }) {
+export function ConcertCard({ concert: c, feature }: { concert: Concert; feature: boolean }) {
   const left = ticketsLeft(c);
   return (
     <Link href={`/concerts/${c.id}`} className={styles.card} data-tone={left.tone}>
@@ -134,5 +133,13 @@ function ConcertCard({ concert: c, feature }: { concert: Concert; feature: boole
         </span>
       </div>
     </Link>
+  );
+}
+
+export function Arrow() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" className="arrow">
+      <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
   );
 }

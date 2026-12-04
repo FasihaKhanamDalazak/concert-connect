@@ -5,11 +5,11 @@ import styles from "./Ticker.module.css";
 
 const ITEMS = [
   "London",
-  "Tickets held for 10 minutes",
+  "Tickets saved for 2 minutes",
   "New York",
   "No overselling, ever",
   "Tokyo",
-  "Up to 6 tickets a hold",
+  "Book as many as are left",
   "Berlin",
   "Cancel any time before the show",
   "Mumbai",

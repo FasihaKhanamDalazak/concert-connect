@@ -1,4 +1,19 @@
 .section {
+  /* Dark stage over a photo: light text, a brighter blue. */
+  background: #0a0d1a;
+  --bg: #0a0d1a;
+  --surface: #121628;
+  --surface-2: #1a1f36;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.32);
+  --text: #f7f8fc;
+  --muted: rgb(247 248 252 / 0.8);
+  --faint: rgb(247 248 252 / 0.62);
+  --accent: #5b74ff;
+  --accent-hover: #7a8fff;
+  --on-accent: #ffffff;
+  --danger: #ff8a70;
+  color: var(--text);
   position: relative;
   display: flex;
   align-items: center;
@@ -49,15 +64,13 @@
   font-size: clamp(3.25rem, 8vw, 7.5rem);
   line-height: 0.9;
   text-transform: uppercase;
+  /* Each line is a StrokeText drawing sized in em; this keeps the old line spacing. */
+  gap: 0.1em;
 }
 
-.title em {
-  font-family: var(--font-voice);
-  font-weight: 400;
-  font-stretch: normal;
-  text-transform: none;
+.voiceLine {
   font-size: 1.1em;
-  color: var(--gold);
+  text-transform: none;
 }
 
 .actions {
@@ -73,9 +86,9 @@
   align-items: center;
   min-height: 3.5rem;
   padding: 0 1.75rem;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--on-gold);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -84,7 +97,7 @@
 }
 
 .primary:hover {
-  background: var(--gold-hover);
+  background: var(--accent-hover);
   transform: translateY(-2px);
 }
 
@@ -104,7 +117,7 @@
 }
 
 .secondary:hover {
-  text-decoration-color: var(--gold);
+  text-decoration-color: var(--accent);
 }
 
 @media (max-width: 640px) {

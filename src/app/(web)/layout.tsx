@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SessionProvider } from "next-auth/react";
 import { Suspense } from "react";
+import { Chatbot } from "@/components/chatbot/Chatbot";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Wordmark } from "@/components/Wordmark";
 import styles from "./layout.module.css";
@@ -27,7 +28,7 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
           </div>
           <nav aria-label="Footer" className={styles.footerLinks}>
             <Link href="/concerts">Concerts</Link>
-            <Link href="/my-tickets">My tickets</Link>
+            <Link href="/my-bookings">My bookings</Link>
             <Link href="/organizer">For organizers</Link>
             {/* A route handler, not a page: a full page load is intended. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -35,6 +36,7 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
       </footer>
+      <Chatbot />
     </SessionProvider>
   );
 }

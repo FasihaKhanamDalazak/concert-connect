@@ -1,4 +1,4 @@
-import type { Concert } from "@/lib/api";
+import type { ApiError, Concert } from "@/lib/api";
 
 type ConcertLike = Pick<Concert, "startsAt" | "availableTickets" | "capacity">;
 
@@ -59,4 +59,14 @@ export function ConcertImage({
       decoding="async"
     />
   );
+}
+
+/** Plain-language message for a failed load, e.g. errorText(error, "Your tickets"). */
+export function errorText(error: ApiError, what = "Concerts") {
+  if (error.code === "SERVICE_UNAVAILABLE" || error.code === "RATE_LIMITED") {
+    const wait = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : "";
+    return `${what} could not be loaded right now.${wait}`;
+  }
+  if (error.code === "NETWORK_ERROR") return error.message;
+  return `${what} could not be loaded. Try again, and if it keeps failing, come back later.`;
 }

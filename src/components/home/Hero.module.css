@@ -1,5 +1,19 @@
 .hero {
-  /* Entrance start: right away, or as the intro's curtain lifts. */
+  /* Dark stage over a photo: light text, a brighter blue. */
+  background: #0a0d1a;
+  --bg: #0a0d1a;
+  --surface: #121628;
+  --surface-2: #1a1f36;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.32);
+  --text: #f7f8fc;
+  --muted: rgb(247 248 252 / 0.8);
+  --faint: rgb(247 248 252 / 0.62);
+  --accent: #5b74ff;
+  --accent-hover: #7a8fff;
+  --on-accent: #ffffff;
+  --danger: #ff8a70;
+  color: var(--text);
   --d: 0.1s;
   position: relative;
   min-height: 100svh;
@@ -10,10 +24,6 @@
   isolation: isolate;
 }
 
-:global(html[data-intro="play"]) .hero {
-  --d: 2.2s;
-}
-
 .wrap {
   position: relative;
   width: 100%;
@@ -21,52 +31,53 @@
   margin: 0 auto;
   padding: 0 var(--edge);
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
 }
 
 .copy {
-  grid-column: 1 / span 7;
+  grid-column: 1 / -1;
+  max-width: 56rem;
+  margin: 0 auto;
+  text-align: center;
 }
 
-.ticketSlot {
-  grid-column: 8 / span 5;
-  animation: ticketIn 1s calc(var(--d) + 0.5s) var(--ease-out) both;
-}
+/* ---- background photo, darkened so the copy stays readable ---- */
 
-/* ---- spotlight ---- */
-
-.beam {
+.bg {
   position: absolute;
-  top: -10%;
-  right: 8%;
-  width: 52rem;
-  height: 125%;
-  z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 180 61 / 0.2),
-    rgb(255 180 61 / 0.04) 70%,
-    transparent
-  );
-  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
-  transform-origin: 50% 0;
-  animation: sweep 2.2s var(--d) var(--ease-out) both;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  /* Tame the lasers so the photo reads as atmosphere, not a second subject. */
+  filter: grayscale(0.7) brightness(0.75);
   pointer-events: none;
+  animation: bgIn 2.4s var(--d) var(--ease-out) both;
 }
 
-.pool {
+.hero::before {
+  content: "";
   position: absolute;
-  right: 4%;
-  bottom: 4%;
-  width: 46rem;
-  height: 12rem;
+  inset: 0;
   z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 180 61 / 0.16), transparent);
-  animation: fadeIn 1.2s calc(var(--d) + 1.6s) var(--ease-out) both;
-  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at center,
+      rgb(11 10 9 / 0.7),
+      rgb(11 10 9 / 0.4) 70%,
+      transparent
+    ),
+    linear-gradient(to bottom, rgb(11 10 9 / 0.6), transparent 25%, transparent 65%, var(--bg));
+}
+
+@keyframes bgIn {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
 }
 
 /* ---- copy ---- */
@@ -82,11 +93,12 @@
   animation: up 0.8s var(--d) var(--ease-out) both;
 }
 
-.eyebrow::before {
+.eyebrow::before,
+.eyebrow::after {
   content: "";
   width: 2rem;
   height: 1px;
-  background: var(--gold);
+  background: var(--accent);
 }
 
 .title {
@@ -94,7 +106,7 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 70%;
-  font-size: clamp(4.25rem, 11vw, 10.5rem);
+  font-size: clamp(3.25rem, 7.5vw, 7rem);
   line-height: 0.86;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -115,14 +127,58 @@
   letter-spacing: -0.02em;
   font-size: 1.12em;
   line-height: 0.9;
-  color: var(--gold);
+  color: var(--accent);
   animation-delay: calc(var(--d) + 0.25s);
+}
+
+/* Words stack in one grid cell; each blurs up in, holds, then blurs up out. */
+.rotator {
+  display: inline-grid;
+}
+
+.word {
+  grid-area: 1 / 1;
+  /* Keeps the descenders of the italic face from clipping. */
+  padding-bottom: 0.08em;
+  animation: rotate 10s calc(var(--d) + var(--i) * 2.5s) var(--ease-out) infinite both;
+}
+
+@keyframes rotate {
+  0% {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(10px);
+  }
+  5%,
+  22% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.35em);
+    filter: blur(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    animation: none;
+    opacity: 0;
+  }
+
+  .word:first-child {
+    opacity: 1;
+  }
 }
 
 .lede {
   max-width: 34rem;
   margin-top: 2rem;
   font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+  margin-inline: auto;
   line-height: 1.6;
   color: var(--muted);
   animation: up 0.9s calc(var(--d) + 0.4s) var(--ease-out) both;
@@ -132,6 +188,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 1rem 1.75rem;
   margin-top: 2.25rem;
   animation: up 0.9s calc(var(--d) + 0.5s) var(--ease-out) both;
@@ -142,9 +199,9 @@
   align-items: center;
   min-height: 3.5rem;
   padding: 0 1.75rem;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--on-gold);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -153,7 +210,7 @@
 }
 
 .primary:hover {
-  background: var(--gold-hover);
+  background: var(--accent-hover);
   transform: translateY(-2px);
 }
 
@@ -164,21 +221,27 @@
 .secondary {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 6px;
-  transition: text-decoration-color 0.2s;
+  min-height: 3.5rem;
+  padding: 0 1.75rem;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    transform 0.2s var(--ease-out);
 }
 
 .secondary:hover {
-  text-decoration-color: var(--gold);
+  border-color: var(--text);
+  transform: translateY(-2px);
 }
 
 .facts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem 2.5rem;
   margin: 3rem 0 0;
   padding: 1.5rem 0 0;
@@ -199,237 +262,6 @@
   text-transform: uppercase;
 }
 
-/* ---- the ticket ---- */
-
-.ticket {
-  position: relative;
-  display: grid;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-  animation: lit 1.4s calc(var(--d) + 1.5s) var(--ease-out) both;
-}
-
-.photo {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.8s var(--ease-out);
-}
-
-.ticket:hover .img {
-  transform: scale(1.03);
-}
-
-.poster {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 70%;
-  font-size: 2.5rem;
-  line-height: 0.95;
-  text-align: center;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-.badge {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  background: rgb(11 10 9 / 0.82);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--live);
-  animation: pulse 1.6s ease-in-out infinite;
-}
-
-.body {
-  display: grid;
-  gap: 0.35rem;
-  padding: 1.5rem 1.5rem 1.25rem;
-}
-
-.kicker {
-  font-size: 0.85rem;
-  color: var(--gold);
-}
-
-.artist {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(1.8rem, 2.6vw, 2.4rem);
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.meta {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-.when {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.count {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.85rem;
-}
-
-.unit {
-  display: grid;
-  justify-items: center;
-  padding: 0.6rem 0 0.5rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-
-.num {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.6rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.unitName {
-  margin-top: 0.3rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-.avail {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  margin-top: 0.85rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.avail [data-tone="low"] {
-  color: var(--gold);
-}
-
-.avail [data-tone="out"] {
-  color: var(--faint);
-}
-
-.bar {
-  flex: 1;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--gold);
-  transform-origin: left;
-  transition: transform 1.2s var(--ease-out);
-}
-
-/* The tear-off stub, with a perforation and notches. */
-.stub {
-  position: relative;
-  border-top: 2px dashed var(--line-strong);
-}
-
-.stub::before,
-.stub::after {
-  content: "";
-  position: absolute;
-  top: -11px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid var(--line);
-}
-
-.stub::before {
-  left: -11px;
-}
-
-.stub::after {
-  right: -11px;
-}
-
-.stubLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3.75rem;
-  padding: 0 1.5rem;
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--gold);
-  transition: background-color 0.2s;
-}
-
-.stubLink:hover {
-  background: var(--surface-2);
-}
-
-.stubLink :global(.arrow) {
-  transition: transform 0.3s var(--ease-out);
-}
-
-.stubLink:hover :global(.arrow) {
-  transform: translateX(4px);
-}
-
-/* Loading placeholders. */
-.ticket[data-loading="true"] .photo,
-.skeleton {
-  background: linear-gradient(90deg, var(--surface-2), #26221e, var(--surface-2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-.skeleton {
-  display: block;
-  height: 1.5rem;
-  border-radius: 4px;
-}
-
-.skeleton[data-short="true"] {
-  width: 60%;
-  height: 1rem;
-}
-
 /* ---- motion ---- */
 
 @keyframes up {
@@ -443,74 +275,7 @@
   }
 }
 
-@keyframes ticketIn {
-  from {
-    opacity: 0;
-    transform: translateY(40px) rotate(2deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes sweep {
-  from {
-    opacity: 0;
-    transform: rotate(48deg);
-  }
-  25% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes lit {
-  from {
-    border-color: var(--line);
-  }
-  to {
-    border-color: rgb(255 180 61 / 0.55);
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-
 /* ---- smaller screens ---- */
-
-@media (max-width: 1080px) {
-  .copy {
-    grid-column: 1 / span 12;
-  }
-
-  .ticketSlot {
-    grid-column: 1 / span 12;
-    max-width: 32rem;
-  }
-
-  .beam {
-    right: -20%;
-  }
-}
 
 @media (max-width: 640px) {
   .hero {
@@ -521,7 +286,8 @@
     font-size: 0.85rem;
   }
 
-  .eyebrow::before {
+  .eyebrow::before,
+  .eyebrow::after {
     display: none;
   }
 
@@ -536,10 +302,5 @@
 
   .facts strong {
     font-size: 1.35rem;
-  }
-
-  .beam {
-    width: 36rem;
-    right: -40%;
   }
 }
