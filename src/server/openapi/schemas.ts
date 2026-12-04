@@ -98,6 +98,8 @@ export const ConcertSummary = reg(
   }),
 );
 
+export const HoldWithConcert = reg("HoldWithConcert", Hold.extend({ concert: ConcertSummary }));
+
 export const BookingWithConcert = reg(
   "BookingWithConcert",
   Booking.extend({ concert: ConcertSummary }),
@@ -176,6 +178,7 @@ export const responses = {
   }),
   AvailabilityResponse: z.strictObject({ availability: Availability }),
   HoldResponse: z.strictObject({ hold: Hold }),
+  HoldListResponse: z.strictObject({ holds: z.array(HoldWithConcert) }),
   OrganizerHoldListResponse: z.strictObject({ holds: z.array(OrganizerHold) }),
   BookingResponse: z.strictObject({ booking: Booking }),
   BookingDetailResponse: z.strictObject({ booking: BookingWithConcert }),

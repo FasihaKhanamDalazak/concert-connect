@@ -14,8 +14,7 @@ describe("getEnv", () => {
 
   it("applies defaults for optional settings", async () => {
     const env = (await freshGetEnv())();
-    expect(env.HOLD_DURATION_MINUTES).toBe(10);
-    expect(env.MAX_TICKETS_PER_HOLD).toBe(6);
+    expect(env.HOLD_DURATION_MINUTES).toBe(2);
   });
 
   it("names every invalid variable in one error", async () => {

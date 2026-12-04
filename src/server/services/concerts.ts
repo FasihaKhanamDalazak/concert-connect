@@ -4,7 +4,7 @@ import { dbNow, getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { AppError, forbidden, notFound } from "../errors";
 import { cancelActiveHolds, expireOverdueHolds } from "./expiry";
 
-const MAX_CAPACITY = 100_000;
+export const MAX_CAPACITY = 100_000;
 
 const future = z.iso
   .datetime({ offset: true })

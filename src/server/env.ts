@@ -6,8 +6,7 @@ const schema = z.object({
   // Direct (non-pooled) connection, used by Prisma migrations. Falls back to DATABASE_URL.
   DIRECT_URL: z.string().url().optional(),
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
-  HOLD_DURATION_MINUTES: z.coerce.number().int().positive().default(10),
-  MAX_TICKETS_PER_HOLD: z.coerce.number().int().positive().default(6),
+  HOLD_DURATION_MINUTES: z.coerce.number().int().positive().default(2),
   // Max connections per app instance. Keep it small on serverless (Neon pools on its side).
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   // Shared secret for the internal expiration sweeper endpoint.

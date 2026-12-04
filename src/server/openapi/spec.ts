@@ -43,7 +43,7 @@ const authText: Record<Auth, string> = {
 
 /** Every API route. tests/integration/openapi.test.ts checks this list against the route files. */
 export function operations(): Operation[] {
-  const { MAX_TICKETS_PER_HOLD, HOLD_DURATION_MINUTES } = getEnv();
+  const { HOLD_DURATION_MINUTES } = getEnv();
   return [
     {
       method: "get",
@@ -168,7 +168,7 @@ export function operations(): Operation[] {
       path: "/api/concerts/{id}/holds",
       tag: "Holds",
       summary: "Hold tickets",
-      description: `Reserves 1-${MAX_TICKETS_PER_HOLD} tickets for ${HOLD_DURATION_MINUTES} minutes (database clock). One transaction: lock the concert row, release overdue holds, conditionally decrement \`availableTickets\`, insert the hold and its ledger entry. When too few tickets remain the response is \`409 INSUFFICIENT_INVENTORY\` with \`details: { requested, available }\`; nothing is reserved.`,
+      description: `Reserves 1 or more tickets, up to every ticket left, for ${HOLD_DURATION_MINUTES} minutes (database clock). One transaction: lock the concert row, release overdue holds, conditionally decrement \`availableTickets\`, insert the hold and its ledger entry. When too few tickets remain the response is \`409 INSUFFICIENT_INVENTORY\` with \`details: { requested, available }\`; nothing is reserved.`,
       auth: "session",
       idParam: "Concert id",
       body: { schema: CreateHoldInput, example: { quantity: 2 } },
@@ -230,6 +230,17 @@ export function operations(): Operation[] {
         },
       ],
       errors: [401, 403, 404],
+    },
+    {
+      method: "get",
+      path: "/api/holds",
+      tag: "Holds",
+      summary: "Your active holds",
+      description:
+        "Holds that still count against inventory, soonest to expire first. Overdue holds are left out by the database clock even before the sweeper releases them.",
+      auth: "session",
+      success: [{ status: 200, body: "HoldListResponse", description: "OK", example: ex.holdList }],
+      errors: [401],
     },
     {
       method: "get",

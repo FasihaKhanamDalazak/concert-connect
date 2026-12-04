@@ -155,7 +155,7 @@ does what:
 ## Ticket holds (implemented)
 
 `POST /api/concerts/{id}/holds` (`src/server/services/holds.ts`) reserves `quantity` tickets
-(1 to `MAX_TICKETS_PER_HOLD`, default 6) for the session user, in one transaction:
+(1 up to every ticket left) for the session user, in one transaction:
 
 1. `SELECT status, "startsAt" <= now() ... FROM "Concert" ... FOR UPDATE` — lock; 404 for a missing
    or draft concert, `409 CONCERT_CANCELLED`, `409 CONCERT_UNAVAILABLE` once it has started.

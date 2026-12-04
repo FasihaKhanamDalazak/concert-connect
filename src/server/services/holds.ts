@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { ConcertStatus, HoldStatus } from "@/generated/prisma/client";
-import { getDb, INVENTORY_TX_OPTIONS } from "../db/client";
+import { dbNow, getDb, INVENTORY_TX_OPTIONS } from "../db/client";
 import { getEnv } from "../env";
 import { AppError, notFound } from "../errors";
-import { isUuid } from "./concerts";
+import { isUuid, MAX_CAPACITY } from "./concerts";
 import { expireOverdueHolds } from "./expiry";
 
-export const CreateHoldInput = z.object({ quantity: z.number().int().min(1) });
+// No per-order cap: a fan may take every ticket left. MAX_CAPACITY only keeps the number sane.
+export const CreateHoldInput = z.object({ quantity: z.number().int().min(1).max(MAX_CAPACITY) });
 
 export type HoldView = {
   id: string;
@@ -28,12 +29,7 @@ export type HoldView = {
  */
 export async function createHold(userId: string, concertId: string, quantity: number) {
   if (!isUuid(concertId)) throw notFound("Concert not found");
-  const { MAX_TICKETS_PER_HOLD, HOLD_DURATION_MINUTES } = getEnv();
-  if (quantity > MAX_TICKETS_PER_HOLD) {
-    throw new AppError(422, "VALIDATION_ERROR", "Request validation failed", {
-      fieldErrors: { quantity: [`At most ${MAX_TICKETS_PER_HOLD} tickets per hold`] },
-    });
-  }
+  const { HOLD_DURATION_MINUTES } = getEnv();
 
   return getDb().$transaction(async (tx) => {
     // 1. Lock the concert row: all inventory writers for this concert queue here.
@@ -94,6 +90,36 @@ export async function getHold(holdId: string, userId: string) {
     FROM "Hold" WHERE id = ${holdId}::uuid`;
   if (!hold || hold.userId !== userId) throw notFound("Hold not found");
   return hold;
+}
+
+/**
+ * The caller's holds that still count against inventory, soonest to expire first. Overdue holds
+ * are left out by the database clock even before the sweeper has released them (expiry on read).
+ */
+export async function listUserHolds(userId: string) {
+  return getDb().hold.findMany({
+    where: { userId, status: "ACTIVE", expiresAt: { gt: await dbNow() } },
+    orderBy: { expiresAt: "asc" },
+    select: {
+      id: true,
+      userId: true,
+      concertId: true,
+      quantity: true,
+      status: true,
+      expiresAt: true,
+      createdAt: true,
+      concert: {
+        select: {
+          id: true,
+          title: true,
+          artistName: true,
+          venueName: true,
+          city: true,
+          startsAt: true,
+        },
+      },
+    },
+  });
 }
 
 /**

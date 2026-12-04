@@ -19,7 +19,7 @@ vi.mock("@/auth", () => ({ auth }));
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) }) as never;
 
-/** Moves a hold's clock back so it is overdue by the database clock (no waiting 10 minutes). */
+/** Moves a hold's clock back so it is overdue by the database clock (no waiting 2 minutes). */
 async function makeOverdue(holdId: string) {
   await db().$executeRaw`
     UPDATE "Hold" SET "createdAt" = now() - interval '11 minutes',

@@ -81,8 +81,7 @@ the suite refuses to start unless the database name ends in `_test`. Override th
 | `DATABASE_URL`          | yes        | PostgreSQL connection string (pooled on Neon)                                                                                      |
 | `DIRECT_URL`            | no         | Direct (non-pooled) URL for migrations                                                                                             |
 | `AUTH_SECRET`           | yes        | Session signing secret, at least 32 characters                                                                                     |
-| `HOLD_DURATION_MINUTES` | no         | How long a hold lasts. Default `10`                                                                                                |
-| `MAX_TICKETS_PER_HOLD`  | no         | Max tickets in one hold. Default `6`                                                                                               |
+| `HOLD_DURATION_MINUTES` | no         | How long a hold lasts. Default `2`                                                                                                 |
 | `CRON_SECRET`           | production | Bearer secret for `/api/internal/*` (sweeper, reconcile; min 16 chars). Unset = both disabled; required when `NODE_ENV=production` |
 | `DATABASE_POOL_MAX`     | no         | Max DB connections per app instance. Default `10`                                                                                  |
 

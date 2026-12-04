@@ -101,6 +101,7 @@ export const examples = {
   bookingDetail: { booking: { ...booking, concert: concertSummary } },
   cancelledBookingDetail: { booking: { ...booking, status: "CANCELLED", concert: concertSummary } },
   bookingList: { bookings: [{ ...booking, concert: concertSummary }] },
+  holdList: { holds: [{ ...hold, concert: concertSummary }] },
   organizerHolds: {
     holds: [
       {

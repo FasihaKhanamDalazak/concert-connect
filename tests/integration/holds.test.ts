@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as postHold } from "@/app/api/concerts/[id]/holds/route";
 import { GET as getHoldRoute } from "@/app/api/holds/[id]/route";
+import { GET as listHoldsRoute } from "@/app/api/holds/route";
 import { AppError } from "@/server/errors";
 import { createHold } from "@/server/services/holds";
 import { createConcert, createUser, db, resetDb, warmPool } from "../helpers/db";
@@ -88,7 +89,7 @@ describe("createHold", () => {
     const [{ minutes }] = await db().$queryRaw<{ minutes: number }[]>`
       SELECT EXTRACT(EPOCH FROM ("expiresAt" - "createdAt"))::int / 60 AS minutes
       FROM "Hold" WHERE id = ${hold.id}::uuid`;
-    expect(minutes).toBe(10);
+    expect(minutes).toBe(2);
   });
 
   it("rejects a request larger than what is left with 409 and changes nothing", async () => {
@@ -103,10 +104,12 @@ describe("createHold", () => {
     expect((await expectInventoryConsistent(concert.id)).available).toBe(3);
   });
 
-  it("rejects more than MAX_TICKETS_PER_HOLD with 422", async () => {
+  it("lets one order take every ticket left (no per-order cap)", async () => {
     const user = await createUser();
-    const concert = await createConcert({ capacity: 100 });
-    await expect(createHold(user.id, concert.id, 7)).rejects.toMatchObject({ status: 422 });
+    const concert = await createConcert({ capacity: 50 });
+    const hold = await createHold(user.id, concert.id, 50);
+    expect(hold.quantity).toBe(50);
+    expect((await expectInventoryConsistent(concert.id)).available).toBe(0);
   });
 
   it("refuses drafts (404), cancelled (409) and already-started concerts (409)", async () => {
@@ -239,5 +242,28 @@ describe("hold routes", () => {
     expect((await getHoldRoute(new Request("http://t"), ctx(hold.id))).status).toBe(404);
     loginAs(null);
     expect((await getHoldRoute(new Request("http://t"), ctx(hold.id))).status).toBe(401);
+  });
+});
+
+describe("GET /api/holds", () => {
+  it("lists only the caller's holds that still count, never someone else's or overdue ones", async () => {
+    const me = await createUser();
+    const other = await createUser();
+    const concert = await createConcert({ capacity: 20 });
+    const mine = await createHold(me.id, concert.id, 2);
+    const overdue = await createHold(me.id, concert.id, 1);
+    await createHold(other.id, concert.id, 3);
+    await db()
+      .$executeRaw`UPDATE "Hold" SET "createdAt" = now() - interval '3 minutes', "expiresAt" = now() - interval '1 second' WHERE id = ${overdue.id}::uuid`;
+
+    loginAs(me.id);
+    const res = await listHoldsRoute();
+    expect(res.status).toBe(200);
+    const { holds } = await res.json();
+    expect(holds.map((h: { id: string }) => h.id)).toEqual([mine.id]);
+    expect(holds[0].concert.id).toBe(concert.id);
+
+    loginAs(null);
+    expect((await listHoldsRoute()).status).toBe(401);
   });
 });

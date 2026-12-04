@@ -16,6 +16,7 @@ import { GET as docsRoute } from "@/app/api/docs/route";
 import { POST as cancelHoldRoute } from "@/app/api/holds/[id]/cancel/route";
 import { POST as confirmRoute } from "@/app/api/holds/[id]/confirm/route";
 import { GET as getHoldRoute } from "@/app/api/holds/[id]/route";
+import { GET as listHoldsRoute } from "@/app/api/holds/route";
 import * as sweepRoute from "@/app/api/internal/expire-holds/route";
 import { GET as reconcileAllRoute } from "@/app/api/internal/reconcile/route";
 import { GET as healthRoute } from "@/app/api/health/route";
@@ -307,6 +308,7 @@ describe("real responses match the documented schemas", () => {
       await concertHolds.POST(req("POST", { quantity: 2 }), c),
     ); // 409 INSUFFICIENT_INVENTORY
     await check("get", "/api/holds/{id}", await getHoldRoute(req("GET"), ctx({ id: hold.id })));
+    await check("get", "/api/holds", await listHoldsRoute());
     await check("get", "/api/concerts/{id}/holds", await concertHolds.GET(req("GET"), c)); // 403 for a user
 
     // Confirm: 201, replay 200, missing key 400.
