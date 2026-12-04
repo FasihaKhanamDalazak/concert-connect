@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { getEnv } from "../env";
 import type { ErrorCode } from "../errors";
-import { CreateConcertInput, ListConcertsQuery, UpdateConcertInput } from "../services/concerts";
+import {
+  CreateConcertInput,
+  ListConcertsQuery,
+  OrganizerConcertsQuery,
+  UpdateConcertInput,
+} from "../services/concerts";
 import { CreateHoldInput } from "../services/holds";
 import { RegisterInput } from "../services/users";
 import { examples as ex } from "./examples";
@@ -102,6 +107,20 @@ export function operations(): Operation[] {
         { status: 201, body: "ConcertResponse", description: "Created", example: ex.concert },
       ],
       errors: [400, 401, 403, 422],
+    },
+    {
+      method: "get",
+      path: "/api/organizer/concerts",
+      tag: "Concerts",
+      summary: "Your concerts (organizer)",
+      description:
+        "Every concert you organize: drafts, cancelled and past shows included. Latest show first. Paged.",
+      auth: "organizer",
+      query: OrganizerConcertsQuery,
+      success: [
+        { status: 200, body: "ConcertListResponse", description: "OK", example: ex.concertList },
+      ],
+      errors: [401, 403, 422],
     },
     {
       method: "get",

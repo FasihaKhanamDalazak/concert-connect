@@ -380,6 +380,10 @@ Access:
 
 ## Organizer views (implemented)
 
+- `GET /api/organizer/concerts`: every concert the organizer owns, in any status (drafts,
+  cancelled and past shows included, which the public list hides), latest show first, paged like
+  the public list. Organizer role only (401 anonymous, 403 for users); other organizers'
+  concerts are never included.
 - `GET /api/concerts/{id}/holds`: holds reserving tickets right now (`ACTIVE` and not yet
   overdue by the database clock), soonest-expiring first.
 - `GET /api/concerts/{id}/bookings`: every booking, confirmed and cancelled, newest first.

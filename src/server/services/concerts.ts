@@ -92,6 +92,27 @@ export async function listConcerts(query: z.output<typeof ListConcertsQuery>) {
   return { concerts, page: query.page, pageSize: query.pageSize, total };
 }
 
+export const OrganizerConcertsQuery = ListConcertsQuery.pick({ page: true, pageSize: true });
+
+/** Every concert the organizer owns, any status, past included; latest show first. */
+export async function listOrganizerConcerts(
+  organizerId: string,
+  query: z.output<typeof OrganizerConcertsQuery>,
+) {
+  const where = { organizerId };
+  const [concerts, total] = await Promise.all([
+    getDb().concert.findMany({
+      where,
+      select: concertSelect,
+      orderBy: [{ startsAt: "desc" }, { id: "asc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    getDb().concert.count({ where }),
+  ]);
+  return { concerts, page: query.page, pageSize: query.pageSize, total };
+}
+
 /** Drafts are visible only to their organizer; everyone else gets 404. */
 export async function getConcert(id: string, viewerId: string | null) {
   if (!isUuid(id)) throw notFound("Concert not found");

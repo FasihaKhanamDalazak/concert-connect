@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as list, POST as create } from "@/app/api/concerts/route";
 import { GET as detail, PATCH as update } from "@/app/api/concerts/[id]/route";
 import { GET as availability } from "@/app/api/concerts/[id]/availability/route";
+import { GET as mine } from "@/app/api/organizer/concerts/route";
 import { createConcert, createUser, db, resetDb } from "../helpers/db";
 
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
@@ -123,6 +124,57 @@ describe("GET /api/concerts", () => {
 
   it("rejects an oversized pageSize with 422", async () => {
     expect((await list(new Request(`${BASE}?pageSize=500`))).status).toBe(422);
+  });
+});
+
+describe("GET /api/organizer/concerts", () => {
+  const MINE = "http://test.local/api/organizer/concerts";
+
+  it("lists all of the organizer's own concerts, any status, latest show first", async () => {
+    const own = { organizerId: organizer.id };
+    const past = await createConcert({ ...own, startsAt: inDays(-5) });
+    const draft = await createConcert({ ...own, status: "DRAFT", startsAt: inDays(5) });
+    const cancelled = await createConcert({ ...own, status: "CANCELLED", startsAt: inDays(1) });
+    const published = await createConcert({ ...own, startsAt: inDays(10) });
+    await createConcert(); // another organizer's
+
+    loginAs(organizer);
+    const res = await mine(new Request(MINE));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.concerts.map((c: { id: string }) => c.id)).toEqual([
+      published.id,
+      draft.id,
+      cancelled.id,
+      past.id,
+    ]);
+    expect(body).toMatchObject({ page: 1, pageSize: 20, total: 4 });
+  });
+
+  it("paginates", async () => {
+    for (let i = 0; i < 3; i++) {
+      await createConcert({ organizerId: organizer.id, startsAt: inDays(i + 1) });
+    }
+    loginAs(organizer);
+    const body = await (await mine(new Request(`${MINE}?page=2&pageSize=2`))).json();
+    expect(body).toMatchObject({ page: 2, pageSize: 2, total: 3 });
+    expect(body.concerts).toHaveLength(1);
+  });
+
+  it("rejects logged-out callers with 401, plain users with 403 and a bad page with 422", async () => {
+    loginAs(null);
+    expect((await mine(new Request(MINE))).status).toBe(401);
+    const user = await createUser();
+    loginAs({ id: user.id, role: "USER" });
+    expect((await mine(new Request(MINE))).status).toBe(403);
+    loginAs(organizer);
+    expect((await mine(new Request(`${MINE}?page=0`))).status).toBe(422);
+  });
+
+  it("re-reads the role: a stale ORGANIZER session for a plain user gets 403", async () => {
+    const user = await createUser();
+    loginAs({ id: user.id, role: "ORGANIZER" });
+    expect((await mine(new Request(MINE))).status).toBe(403);
   });
 });
 

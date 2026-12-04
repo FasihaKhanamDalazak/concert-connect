@@ -130,6 +130,7 @@ Endpoints:
 | GET       | `/api/concerts/{id}`                                   | public                                |
 | PATCH     | `/api/concerts/{id}`                                   | owning organizer                      |
 | GET       | `/api/concerts/{id}/availability`                      | public                                |
+| GET       | `/api/organizer/concerts`                              | organizer (own concerts only)         |
 | POST      | `/api/concerts/{id}/holds`                             | logged in                             |
 | GET       | `/api/concerts/{id}/holds`                             | owning organizer                      |
 | GET       | `/api/concerts/{id}/bookings`                          | owning organizer                      |

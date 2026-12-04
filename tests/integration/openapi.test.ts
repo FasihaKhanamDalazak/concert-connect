@@ -20,6 +20,7 @@ import * as sweepRoute from "@/app/api/internal/expire-holds/route";
 import { GET as reconcileAllRoute } from "@/app/api/internal/reconcile/route";
 import { GET as healthRoute } from "@/app/api/health/route";
 import { GET as meRoute } from "@/app/api/me/route";
+import { GET as organizerConcertsRoute } from "@/app/api/organizer/concerts/route";
 import { GET as specRoute } from "@/app/api/openapi.json/route";
 import { examples } from "@/server/openapi/examples";
 import { ErrorBody, responses } from "@/server/openapi/schemas";
@@ -353,6 +354,7 @@ describe("real responses match the documented schemas", () => {
 
     // Organizer views.
     loginAs(org.id);
+    await check("get", "/api/organizer/concerts", await organizerConcertsRoute(req("GET")));
     await check("get", "/api/concerts/{id}/holds", await concertHolds.GET(req("GET"), c));
     await check("get", "/api/concerts/{id}/bookings", await concertBookingsRoute(req("GET"), c));
     await check(
