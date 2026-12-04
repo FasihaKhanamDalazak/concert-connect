@@ -49,7 +49,11 @@ export async function api<T>(path: string, { method = "GET", json, headers }: Op
       credentials: "same-origin",
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Could not reach SlotSync. Check your connection.");
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      "Could not reach Concert Connect. Check your connection.",
+    );
   }
 
   const serverDate = Date.parse(res.headers.get("date") ?? "");

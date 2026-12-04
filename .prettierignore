@@ -5,3 +5,6 @@ next-env.d.ts
 prisma/migrations
 CLAUDE.md
 src/generated
+.agents
+.claude
+.taste-skill

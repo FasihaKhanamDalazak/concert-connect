@@ -1,33 +1,32 @@
+/* Concert Connect design tokens. A dark venue, warm ivory type, one stage-light accent; the photographs
+   carry the colour. */
 :root {
-  color-scheme: dark;
+  --bg: #0b0a09;
+  --surface: #141210;
+  --surface-2: #1d1a17;
+  --line: #2f2a24;
+  --line-strong: #4a4239;
 
-  /* Surfaces: a dark room, not a black screen. */
-  --stage: #141318;
-  --riser: #1d1b23;
-  --rule: #2f2c38;
+  --text: #f5efe4;
+  --muted: #b3aa9c;
+  --faint: #8a8174;
 
-  /* Text */
-  --ink: #edebf3;
-  --ink-muted: #a6a2b3;
+  --gold: #ffb43d;
+  --gold-hover: #ffc566;
+  --on-gold: #1a1104;
+  --live: #ff5a3c;
 
-  /* Accents, used sparingly: violet for links and focus, indigo for the one action on a screen,
-     amber only when tickets are running out. */
-  --violet: #a597ff;
-  --indigo: #5b4cdb;
-  --indigo-hover: #6a5ce6;
-  --amber: #f0b44c;
+  --font-display: var(--font-sans), "Arial Narrow", system-ui, sans-serif;
+  --font-body: var(--font-sans), system-ui, sans-serif;
+  --font-voice: var(--font-serif), Georgia, serif;
 
-  --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-signage: var(--font-display), var(--font-sans);
+  --wrap: 82rem;
+  --edge: clamp(1.25rem, 4vw, 3rem);
+  --radius: 14px;
+  --radius-sm: 8px;
 
-  --step--1: 0.875rem;
-  --step-0: 1.0625rem;
-  --step-1: 1.3125rem;
-  --step-2: 1.625rem;
-
-  --gutter: clamp(1.25rem, 5vw, 3rem);
-  --page-max: 72rem;
-  --measure: 62ch;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 *,
@@ -36,37 +35,52 @@
   box-sizing: border-box;
 }
 
-* {
-  margin: 0;
-}
-
 html {
-  height: 100%;
-  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
 }
 
 body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--stage);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--step-0);
+  margin: 0;
+  min-height: 100dvh;
+  font-size: 1.0625rem;
   line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
 }
 
 a {
-  color: var(--violet);
-  text-underline-offset: 0.2em;
+  color: inherit;
+}
+
+button {
+  font: inherit;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--on-gold);
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--gold);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 .visually-hidden {
@@ -82,7 +96,10 @@ a {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }

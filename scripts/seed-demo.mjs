@@ -54,13 +54,62 @@ const at = (days, hour, minute = 0) => {
   return d.toISOString();
 };
 
-// [artist, title, venue, city, startsAt, capacity, tickets the demo fan books]
+// [artist, title, venue, city, startsAt, capacity, tickets the demo fan books, picture]
+// Fictional artists and venues; the pictures are the app's own, in public/images.
 const shows = [
-  ["The Lantern Choir", "Night Songs", "Hollow Hall", "Leeds", at(3, 20), 120, 0],
-  ["Mara Okafor", "Low Tide Tour", "The Granary", "Bristol", at(9, 19, 30), 12, 6],
-  ["Static Orchard", "Live in the Round", "Union Rooms", "Glasgow", at(16, 21), 4, 4],
-  ["Juniper & the Late Trains", "Album launch", "Palm House", "Manchester", at(30, 19), 300, 0],
-  ["Ilse Varga Quartet", "Late set", "Blue Door Club", "London", at(45, 22), 60, 0],
+  [
+    "Velvet Static",
+    "Neon Hearts Tour",
+    "The Foundry",
+    "London",
+    at(2, 20),
+    400,
+    0,
+    "show-indie-pop",
+  ],
+  [
+    "Harlow Reyes Trio",
+    "Blue Hour Sessions",
+    "The Lantern Room",
+    "New York",
+    at(5, 21),
+    40,
+    36,
+    "show-jazz",
+  ],
+  ["Iron Meridian", "Live Wire", "Shibuya Arc Hall", "Tokyo", at(8, 19, 30), 18, 18, "show-rock"],
+  ["KAIRO", "Afterlight", "Halle Neun", "Berlin", at(11, 23), 1200, 0, "show-electronic"],
+  [
+    "Aria Sen",
+    "Quiet Fire",
+    "Seaview Amphitheatre",
+    "Mumbai",
+    at(14, 19),
+    250,
+    12,
+    "show-acoustic",
+  ],
+  ["Los Faroles", "Noche de Luz", "Arena Paulista", "São Paulo", at(19, 21), 900, 0, "show-latin"],
+  [
+    "The Meridian Symphony",
+    "Night at the Movies",
+    "Royal Crescent Hall",
+    "London",
+    at(26, 19, 30),
+    600,
+    24,
+    "show-orchestra",
+  ],
+  [
+    "Dex Monroe",
+    "Concrete Crown Tour",
+    "Eastside Arena",
+    "New York",
+    at(33, 20),
+    1500,
+    0,
+    "show-hiphop",
+  ],
 ];
 
 async function seed() {
@@ -71,9 +120,17 @@ async function seed() {
   }
   const fan = await signedIn("Demo Fan", "fan@demo.local", "USER");
 
-  for (const [artistName, title, venueName, city, startsAt, capacity, booked] of shows) {
+  for (const [artistName, title, venueName, city, startsAt, capacity, booked, picture] of shows) {
     const { concert } = await organizer("POST", "/api/concerts", {
-      json: { artistName, title, venueName, city, startsAt, capacity },
+      json: {
+        artistName,
+        title,
+        venueName,
+        city,
+        startsAt,
+        capacity,
+        imageUrl: `/images/${picture}.webp`,
+      },
     });
     for (let left = booked; left > 0; left -= 6) {
       const { hold } = await fan("POST", `/api/concerts/${concert.id}/holds`, {

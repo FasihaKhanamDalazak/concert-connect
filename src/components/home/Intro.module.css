@@ -1,0 +1,144 @@
+/* Hidden unless the root layout's script asked for the intro; removed from view when it ends. */
+.intro {
+  display: none;
+}
+
+:global(html[data-intro="play"]) .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  animation: lift 0.75s 1.85s var(--ease-in-out) forwards;
+}
+
+/* No scrolling while the curtain is down. */
+:global(html[data-intro="play"]) {
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 0 var(--edge);
+  text-align: center;
+}
+
+.beam {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  width: min(70vw, 46rem);
+  height: 100vh;
+  translate: -50% 0;
+  background: linear-gradient(to top, rgb(255 180 61 / 0.16), transparent 75%);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  animation: beam 1.2s 0.25s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+.name {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.3em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 72%;
+  font-size: clamp(3rem, 12vw, 9.5rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.35em);
+  filter: blur(8px);
+  animation: rise 0.9s var(--ease-out) forwards;
+  animation-delay: 0.35s;
+}
+
+.gold {
+  font-weight: 400;
+  color: var(--gold);
+  animation-delay: 0.55s;
+}
+
+.rule {
+  width: min(60vw, 28rem);
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  animation: rule 0.8s 0.8s var(--ease-out) forwards;
+}
+
+.line {
+  font-family: var(--font-voice);
+  font-style: italic;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  color: var(--muted);
+  opacity: 0;
+  animation: fade 0.6s 1.05s var(--ease-out) forwards;
+}
+
+.skip {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.skip:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes rule {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes beam {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The curtain lifts off the page. */
+@keyframes lift {
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}

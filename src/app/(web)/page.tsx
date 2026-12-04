@@ -1,17 +1,21 @@
-import { UpcomingConcerts } from "@/components/UpcomingConcerts";
-import styles from "./page.module.css";
+import { Cities } from "@/components/home/Cities";
+import { Closing } from "@/components/home/Closing";
+import { Hero } from "@/components/home/Hero";
+import { HoldDemo } from "@/components/home/HoldDemo";
+import { Intro } from "@/components/home/Intro";
+import { OnSale } from "@/components/home/OnSale";
+import { Ticker } from "@/components/home/Ticker";
 
 export default function HomePage() {
   return (
     <>
-      <section className={styles.intro}>
-        <h1 className={styles.title}>Find a show. Hold your seats.</h1>
-        <p className={styles.lede}>
-          Choose your tickets and they are set aside for you while you confirm. No one else can take
-          them in the meantime, and if you change your mind they go straight back on sale.
-        </p>
-      </section>
-      <UpcomingConcerts heading="Coming up" />
+      <Intro />
+      <Hero />
+      <Ticker />
+      <OnSale />
+      <Cities />
+      <HoldDemo />
+      <Closing />
     </>
   );
 }

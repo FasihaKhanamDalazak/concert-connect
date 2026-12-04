@@ -38,13 +38,15 @@ Legend: ✅ done · ⏳ pending
 | 29  | feat(api): list an organizer's own concerts                         | integration: own concerts in every status, latest first, paged, other organizers excluded, 401/403/422, stale-role 403, spec journey covers it (owner-filter mutation caught); typecheck, lint, clean build; live 401/403/422/200                                                                                                                        | ✅        |
 | 30  | feat(web): organizer dashboard                                      | unit 59/59 (form mapping, local time round-trip, changed-fields-only; startsAt-compare mutation caught); typecheck, lint, clean build; live: pages 200, field validation errors, draft hidden from fan, publish, holds/bookings views (no email), capacity below reserved → 409, cancel releases holds, cancelled edit → CONCERT_CANCELLED, reconcile ok | ✅        |
 | 31  | chore(web): remove the frontend ahead of a rebuild                  | user rejected the UI and a redesign attempt; pages, components and styles deleted, backend and `src/lib` kept; typecheck, lint, unit tests, clean build                                                                                                                                                                                                  | ⏳        |
+| 32  | feat(api): allow the app's own images as concert pictures           | integration: `/images/<name>.webp` accepted, a path outside `/images` and a `..` path rejected with 422 (concerts + openapi suites 37/37)                                                                                                                                                                                                                | ⏳        |
+| 33  | feat(web): Concert Connect home page                                | typecheck, lint, Prettier, unit 59/59, clean build; screenshots in headless Chrome at 1440 and 390 (header, hero spotlight, live next-show ticket, ticker, on-sale cards, cities, hold walkthrough, closing); not yet seen by the user                                                                                                                   | ⏳        |
 
 ## Planned (not started)
 
 | #   | Commit     | Delivers                     |
 | --- | ---------- | ---------------------------- |
-| 32  | testing    | Playwright e2e               |
-| 33  | deployment | Vercel + Neon, verified live |
+| 34  | testing    | Playwright e2e               |
+| 35  | deployment | Vercel + Neon, verified live |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.

@@ -45,3 +45,6 @@ CLAUDE.md
 !.env.example
 
 /src/generated/prisma
+
+# Screenshot browser profile used by the design skill
+/.taste-skill

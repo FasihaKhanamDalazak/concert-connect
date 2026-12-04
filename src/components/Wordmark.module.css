@@ -1,0 +1,35 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 80%;
+  font-size: 1.25rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wordmark[data-size="lg"] {
+  font-size: clamp(2.5rem, 9vw, 7rem);
+}
+
+.light {
+  margin-left: 0.28em;
+  font-weight: 400;
+  color: var(--gold);
+}
+
+.mark {
+  width: 1.6em;
+  height: 1em;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.2;
+}
+
+.mark circle:last-child {
+  stroke: var(--text);
+}
