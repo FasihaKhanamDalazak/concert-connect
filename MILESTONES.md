@@ -36,14 +36,15 @@ Legend: ✅ done · ⏳ pending
 | 27  | feat(web): ticket holds with countdown and booking confirmation     | unit 49/49 (countdown, server-clock offset, confirm-key reuse; key mutation caught); typecheck, lint, clean build; live HTTP flow with 1-min holds: hold, owner-only, confirm, replay (200 + Idempotent-Replayed), cancel twice, over-limit, insufficient, expired confirm → HOLD_EXPIRED, reconcile ok                                                  | ✅        |
 | 28  | feat(web): my tickets with booking cancellation                     | unit 52/52 (grouping on server time; boundary mutation caught); typecheck, lint, clean build; live: logged-out 401, list, cancel releases tickets, other user → NOT_FOUND, cancel twice → BOOKING_ALREADY_CANCELLED, reconcile ok                                                                                                                        | ✅        |
 | 29  | feat(api): list an organizer's own concerts                         | integration: own concerts in every status, latest first, paged, other organizers excluded, 401/403/422, stale-role 403, spec journey covers it (owner-filter mutation caught); typecheck, lint, clean build; live 401/403/422/200                                                                                                                        | ✅        |
-| 30  | feat(web): organizer dashboard                                      | unit 59/59 (form mapping, local time round-trip, changed-fields-only; startsAt-compare mutation caught); typecheck, lint, clean build; live: pages 200, field validation errors, draft hidden from fan, publish, holds/bookings views (no email), capacity below reserved → 409, cancel releases holds, cancelled edit → CONCERT_CANCELLED, reconcile ok | ⏳        |
+| 30  | feat(web): organizer dashboard                                      | unit 59/59 (form mapping, local time round-trip, changed-fields-only; startsAt-compare mutation caught); typecheck, lint, clean build; live: pages 200, field validation errors, draft hidden from fan, publish, holds/bookings views (no email), capacity below reserved → 409, cancel releases holds, cancelled edit → CONCERT_CANCELLED, reconcile ok | ✅        |
+| 31  | chore(web): remove the frontend ahead of a rebuild                  | user rejected the UI and a redesign attempt; pages, components and styles deleted, backend and `src/lib` kept; typecheck, lint, unit tests, clean build                                                                                                                                                                                                  | ⏳        |
 
 ## Planned (not started)
 
 | #   | Commit     | Delivers                     |
 | --- | ---------- | ---------------------------- |
-| 31  | testing    | Playwright e2e               |
-| 32  | deployment | Vercel + Neon, verified live |
+| 32  | testing    | Playwright e2e               |
+| 33  | deployment | Vercel + Neon, verified live |
 
 The list is a plan, not a promise: a commit is only suggested when the code exists and its checks
 pass.
