@@ -173,6 +173,9 @@ Not deployed yet (planned milestone). What the code is prepared for:
 Pages live in `src/app/(web)`, shared UI in `src/components`, the API client in `src/lib`. The
 frontend uses only the HTTP API; see ARCHITECTURE.md, "Frontend".
 
+Organizers manage their concerts at `/organizer` ("Dashboard" in the header when logged in as
+`organizer@demo.local`).
+
 ## Docs
 
 - [MILESTONES.md](MILESTONES.md) — milestone and commit checklist.

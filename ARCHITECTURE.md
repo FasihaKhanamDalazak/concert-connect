@@ -546,6 +546,17 @@ reloads the list, `CONCERT_UNAVAILABLE` explains that the show has started. Acti
 holds are not listed: the API has no "my holds" endpoint, and a hold is reachable from its own
 page for its lifetime.
 
+**Organizer dashboard.** `/organizer` lists the organizer's concerts from
+`GET /api/organizer/concerts` (first 50, latest show first) with status and sold-or-held count.
+`/organizer/concerts/new` creates a concert as a draft or published; `/organizer/concerts/{id}`
+shows capacity, available, on-hold and booked figures, active holds, bookings, and actions:
+publish a draft, edit details, cancel the concert (inline confirmation), and "Check inventory",
+which runs the reconciliation endpoint and shows its figures or discrepancies. The form
+(`src/lib/concert-form.ts`) reads `datetime-local` as browser local time and sends it as an ISO
+instant; an edit PATCHes only changed fields, so a past show's start time is never re-sent and
+re-validated. The pages do not check the role themselves: the API answers 401/403 and the page
+shows a log-in or "organizers only" note. The header shows "Dashboard" for organizers.
+
 ## Testing
 
 Tests run with Vitest against a real PostgreSQL database (`slotsync_test`). A global setup applies

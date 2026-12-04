@@ -1,0 +1,11 @@
+.title {
+  font-family: var(--font-signage);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  line-height: 0.95;
+}
+
+.narrow {
+  max-width: var(--measure);
+  margin-top: 2rem;
+}

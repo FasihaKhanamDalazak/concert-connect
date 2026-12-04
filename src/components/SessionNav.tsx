@@ -30,6 +30,11 @@ export function SessionNav() {
       <Link href="/my-tickets" aria-current={pathname === "/my-tickets" ? "page" : undefined}>
         My tickets
       </Link>
+      {session.user.role === "ORGANIZER" && (
+        <Link href="/organizer" aria-current={pathname === "/organizer" ? "page" : undefined}>
+          Dashboard
+        </Link>
+      )}
       <span className={styles.who}>
         {session.user.name}
         {session.user.role === "ORGANIZER" && <span className={styles.role}>Organizer</span>}
